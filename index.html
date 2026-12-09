@@ -399,6 +399,14 @@ input[type=file]{width:100%;padding:10px 0;font-size:15px}
 <div style="color:var(--mut);margin-bottom:16px" id="meInfo"></div>
 <label class="fld"><span>New password</span><input id="mePass" type="password" autocomplete="new-password" minlength="10"></label>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btnD" id="btnPass" type="button">Change password</button><button class="btnD" id="btnOut" type="button">Sign out</button></div>
+<div class="dsec" id="clrSec" style="margin-top:28px" hidden><h2>Clear all data</h2>
+<p>Removes every cleaning entry, rating, photo, finding, shift entry and daily update for this job, for everyone. Users and the job itself are kept. This cannot be undone.</p>
+<button class="btnD dang" id="btnClr" type="button">Clear all data</button>
+<div id="clrBox" hidden>
+<label class="fld" style="margin-top:12px"><span id="clrLbl">Type the job number to confirm</span><input class="in" id="clrText" autocomplete="off" autocapitalize="characters"></label>
+<div class="msg" id="clrMsg" role="alert"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btnD dang" id="btnClrGo" type="button">Delete everything</button><button class="btnD" id="btnClrNo" type="button">Cancel</button></div>
+</div></div>
 </div>
 </div>
 </aside>
@@ -943,7 +951,7 @@ function openDrawer(name){
   Object.keys(PANELS).forEach(function(k){ $(PANELS[k][0]).hidden=k!==name; });
   $('dTitle').textContent=PANELS[name][1]; $('drawer').hidden=false; $('shade').hidden=false;
   if(name==='summary') renderSummary(); if(name==='log'){ renderLog(); loadLog(); } if(name==='users') loadUsers();
-  if(name==='help') renderHelp(); if(name==='cell') renderCell(); if(name==='findings'){ renderFindings(); loadFindings(); } if(name==='shift'){ renderShift(); loadShifts(); } if(name==='daily'){ renderDailyList(); loadDailies(); if(canEdit()) loadLog(); }
+  if(name==='help') renderHelp(); if(name==='account'){ $('clrSec').hidden=!isMgr(); $('clrBox').hidden=true; $('btnClr').hidden=false; $('clrText').value=''; $('clrMsg').textContent=''; $('clrLbl').textContent='Type '+JOB_ID+' to confirm'; } if(name==='cell') renderCell(); if(name==='findings'){ renderFindings(); loadFindings(); } if(name==='shift'){ renderShift(); loadShifts(); } if(name==='daily'){ renderDailyList(); loadDailies(); if(canEdit()) loadLog(); }
   $('btnClose').focus();
 }
 function closeDrawer(){ openPanel=null; $('drawer').hidden=true; $('shade').hidden=true; }
@@ -1494,6 +1502,15 @@ function startIntro(){ if(!me) return; introCards=introFor(me.role); introAt=0; 
 function endIntro(){ $('intro').hidden=true; if(me) ls('hcp_intro_'+me.id,1); }
 
 function wire2(){
+  $('btnClr').addEventListener('click',function(){ $('clrBox').hidden=false; this.hidden=true; $('clrText').focus(); });
+  $('btnClrNo').addEventListener('click',function(){ $('clrBox').hidden=true; $('btnClr').hidden=false; $('clrText').value=''; $('clrMsg').textContent=''; });
+  $('btnClrGo').addEventListener('click',function(){ if(!isMgr()) return; var b=this, v=$('clrText').value.trim().toUpperCase();
+    if(v!==JOB_ID.toUpperCase()){ $('clrMsg').textContent='Type '+JOB_ID+' exactly to confirm.'; return; }
+    b.disabled=true; $('clrMsg').textContent='';
+    fn({job_id:JOB_ID,confirm:v},'clear-job').then(function(){
+      pending=[]; try{ localStorage.removeItem('hcp_q_'+me.id); localStorage.removeItem('hcp_cache_'+JOB_ID); }catch(x){}
+      toast('All data cleared.'); setTimeout(function(){ location.reload(); },900);
+    },function(e){ b.disabled=false; $('clrMsg').textContent=e.message||'Could not clear. Check your connection.'; }); });
   $('inSkip').addEventListener('click',endIntro);
   $('inBack').addEventListener('click',function(){ if(introAt>0){ introAt--; showIntro(); } });
   $('inNext').addEventListener('click',function(){ if(introAt<introCards.length-1){ introAt++; showIntro(); } else endIntro(); });
