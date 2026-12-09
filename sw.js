@@ -1,5 +1,5 @@
 // Offline shell for the hull clean progress app. Bump VERSION whenever the app files change.
-const VERSION = 'hcp-v5';
+const VERSION = 'hcp-v6';
 const SHELL = ['./', 'index.html', 'vendor/three.min.js', 'vendor/OrbitControls.js', 'vendor/supabase.js', 'assets/franmarine.png'];
 
 self.addEventListener('install', (e) => {

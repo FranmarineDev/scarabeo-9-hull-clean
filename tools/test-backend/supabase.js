@@ -65,6 +65,7 @@
   function fnUsers(b){
     var d=load(), u=me(), a=b.action;
     if(a==='setup_status') return ok({needs_setup:false});
+    if(a==='request_link') return ok({ok:true});
     function fail(m){ return Promise.resolve({data:null,error:{message:m,context:{json:function(){ return Promise.resolve({error:m}); }}}}); }
     if(!u||u.role!=='manager') return fail('Managers only.');
     var t=d.users.filter(function(x){ return x.id===b.user_id; })[0];
@@ -91,7 +92,10 @@
         if(!u) return Promise.resolve({data:null,error:{message:'Invalid login credentials'}});
         d.cur=u.id; save(); setTimeout(function(){ authCb&&authCb('SIGNED_IN',{user:{id:u.id}}); },0); return ok({}); },
       signOut:function(){ var d=load(); d.cur=null; save(); setTimeout(function(){ authCb&&authCb('SIGNED_OUT',null); },0); return ok({}); },
-      updateUser:function(){ return ok({}); }
+      updateUser:function(){ return ok({}); },
+      getSession:function(){ var u=me(); return ok({session:u?{user:{id:u.id}}:null}); },
+      verifyOtp:function(c){ if(c.token_hash!=='test-ok') return Promise.resolve({data:null,error:{message:'Email link is invalid or has expired'}});
+        var d=load(), u=d.users.filter(function(x){ return x.role==='client'; })[0]; d.cur=u.id; save(); setTimeout(function(){ authCb&&authCb('SIGNED_IN',{user:{id:u.id}}); },0); return ok({user:{id:u.id}}); }
     },
     from:function(t){ return new Q(t); },
     rpc:function(name,a){
