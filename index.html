@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scarabeo 9 Clean</title>
+<meta name="theme-color" content="#131F66">
+<style>
+:root{--navy:#131F66;--royal:#2140C8;--t1:#EDF1FB;--t2:#F6F8FC;--bd:#D9DEE9;--mut:#5C6577;--ink:#1C2434}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--t2);color:var(--ink);font-family:Calibri,Carlito,'Segoe UI',system-ui,sans-serif;font-size:16px;line-height:1.4;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+button,input,select,textarea{font-family:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--royal);outline-offset:2px}
+[hidden]{display:none!important}
+#testBar{flex:0 0 auto;background:#FFF1D6;color:#7A4A00;font-size:13px;font-weight:700;padding:4px 12px;text-align:center}
+
+/* login */
+#scrLogin{flex:1;display:none;align-items:center;justify-content:center;padding:24px 16px;background:var(--navy);overflow:auto}
+body.login #scrLogin{display:flex}
+body.login #app{display:none}
+.lcard{width:100%;max-width:420px;background:#fff;padding:28px 26px;border-top:5px solid var(--royal)}
+.lcard img{height:60px;display:block;margin-bottom:14px}
+.lcard h1{margin:0 0 2px;font-size:24px;color:var(--navy);text-transform:uppercase;letter-spacing:.03em}
+.lcard p{margin:0 0 16px;color:var(--mut)}
+.fld{display:block;margin-bottom:12px}
+.fld span{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:4px}
+.in,.fld input,.fld select{width:100%;min-height:46px;padding:0 12px;border:1px solid #AEB6C8;border-radius:6px;font-size:16px;color:var(--ink);background:#fff}
+.msg{min-height:22px;color:#B42318;font-size:15px;margin:4px 0 10px}
+.linkb{background:none;border:0;padding:10px 0;color:var(--royal);font-size:16px;font-weight:700;text-decoration:underline}
+.btnP{min-height:46px;padding:0 18px;border-radius:6px;border:0;background:var(--royal);color:#fff;font-size:15px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btnP:disabled{background:#AEB6C8;cursor:default}
+.btnD{min-height:44px;padding:0 14px;border-radius:6px;border:1px solid #AEB6C8;background:#fff;color:var(--navy);font-size:15px;font-weight:700}
+.btnD.dang{border-color:#B42318;color:#B42318}
+
+/* app shell */
+#app{flex:1;min-height:0;display:flex;flex-direction:column}
+.top{flex:0 0 auto;background:#fff;border-bottom:3px solid var(--navy);display:flex;align-items:center;gap:10px;padding:6px 10px}
+.top img{height:34px;width:auto;display:block}
+#strip{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:0;padding:4px 6px;text-align:left;border-radius:6px}
+#strip:hover{background:var(--t1)}
+.sp{font-size:26px;font-weight:700;color:var(--navy);line-height:1}
+.st{min-width:0;flex:1}
+.st b{display:block;font-size:14px;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st span{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbar{height:5px;background:var(--t1);margin-top:3px;overflow:hidden}
+.sbar i{display:block;height:100%;background:#4C7DF0;width:0}
+#sync{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);white-space:nowrap}
+#sync.ok{color:#11734B}#sync.warn{color:#B54708}
+#btnMenu{flex:0 0 auto}
+
+#view{position:relative;flex:1;min-height:0;background:#DDE4F2;overflow:hidden;touch-action:none}
+#view canvas{display:block;width:100%;height:100%}
+#fallback{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--mut)}
+#jump{position:absolute;left:0;right:0;top:0;display:flex;gap:6px;align-items:center;padding:8px;overflow-x:auto;z-index:2;scrollbar-width:none;touch-action:pan-x}
+#jump::-webkit-scrollbar{display:none}
+.jl{flex:0 0 auto;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--navy);padding:0 2px 0 8px}
+.chip{flex:0 0 auto;min-height:40px;padding:0 12px;border-radius:6px;border:1px solid var(--bd);background:#fff;color:var(--navy);font-size:14px;font-weight:700;box-shadow:0 1px 3px rgba(19,31,102,.16);white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.chip:disabled{opacity:.45;cursor:default}
+#tools{position:absolute;right:8px;top:56px;display:flex;flex-direction:column;gap:6px;z-index:2}
+#popLayers{position:absolute;right:8px;top:152px;width:min(300px,calc(100% - 16px));background:#fff;border:1px solid var(--bd);border-top:3px solid var(--royal);padding:12px;box-shadow:0 6px 18px rgba(19,31,102,.22);z-index:3}
+#popLayers h3,.dsec h3{margin:0 0 8px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+#key{position:absolute;left:8px;bottom:8px;display:flex;flex-wrap:wrap;gap:4px 12px;background:rgba(255,255,255,.9);padding:5px 10px;border-radius:6px;font-size:13px;z-index:2;pointer-events:none;max-width:calc(100% - 16px)}
+.pill{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.dot{width:12px;height:12px;border-radius:3px;border:1px solid rgba(0,0,0,.35);display:inline-block;flex:0 0 12px}
+
+/* flat view */
+#flat{position:absolute;inset:0;padding:60px 116px 46px 10px;overflow:auto;background:#EEF2F9;z-index:1;touch-action:pan-y}
+.fp{background:#fff;border:1px solid var(--bd);padding:10px;margin-bottom:10px}
+.fp h3{margin:0 0 8px;font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--navy)}
+.fscroll{overflow-x:auto}
+.fgrid{display:grid;gap:1px}
+.fsub{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:8px 0 4px}
+.fgrid.big .fc,.fgrid.big .fx{min-height:46px}
+.fh{font-size:11px;font-weight:700;color:var(--mut);text-align:center;align-self:end}
+.fl{font-size:12px;font-weight:700;color:var(--navy);display:flex;align-items:center;line-height:1.1}
+.fc{min-height:28px;border:1px solid rgba(11,18,32,.45);border-radius:2px;padding:0}
+.fx{min-height:28px;background:repeating-linear-gradient(45deg,#E9ECF2,#E9ECF2 4px,#DDE1EA 4px,#DDE1EA 8px)}
+.fc.sel,.fi.sel{outline:3px solid #FF2D8A;outline-offset:-1px}
+#flat.painting .fc{touch-action:none}
+.fchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.fi{min-height:40px;padding:0 10px;border:1px solid rgba(11,18,32,.45);border-radius:6px;font-size:13px;font-weight:700}
+
+/* bottom bar */
+#bar{flex:0 0 auto;background:#fff;border-top:3px solid var(--royal);padding:8px 12px 10px}
+#barView{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.selT{flex:1 1 240px;min-width:0}
+#selTitle{margin:0;font-size:17px;line-height:1.2;color:var(--navy)}
+#selMeta{font-size:14px;color:var(--mut)}
+.ro{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+#barLog{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#paintInfo{flex:1 1 200px;min-width:0}
+#paintInfo b{display:block;font-size:18px;color:var(--navy);line-height:1.15}
+#paintInfo span{font-size:13px;color:var(--mut)}
+.seg{display:flex;border:1px solid var(--navy);border-radius:6px;overflow:hidden}
+.seg button{min-height:44px;padding:0 12px;border:0;border-right:1px solid var(--navy);background:#fff;color:var(--navy);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--navy);color:#fff}
+
+
+/* menu + drawer */
+#menu{position:fixed;right:8px;top:54px;width:220px;background:#fff;border:1px solid var(--bd);border-top:3px solid var(--royal);box-shadow:0 6px 18px rgba(19,31,102,.22);z-index:30;display:flex;flex-direction:column}
+#menu button{min-height:48px;border:0;border-bottom:1px solid var(--bd);background:#fff;text-align:left;padding:0 16px;font-size:16px;font-weight:700;color:var(--navy)}
+#menu button:last-child{border-bottom:0}
+#shade{position:fixed;inset:0;background:rgba(19,31,102,.35);z-index:39}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:#fff;z-index:40;display:flex;flex-direction:column;box-shadow:-6px 0 24px rgba(19,31,102,.25)}
+.dh{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:var(--navy);color:#fff}
+.dh h2{margin:0;font-size:19px;text-transform:uppercase;letter-spacing:.05em}
+.dh button{min-height:40px;padding:0 14px;border-radius:6px;border:1px solid #8FA0C2;background:transparent;color:#fff;font-size:14px;font-weight:700}
+.db{flex:1;overflow:auto;padding:16px}
+.dsec{margin-bottom:22px}
+.dsec>h2{margin:0 0 10px;padding-bottom:5px;border-bottom:2px solid var(--royal);font-size:16px;text-transform:uppercase;letter-spacing:.05em;color:var(--navy)}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpi{background:var(--t2);border:1px solid var(--bd);border-top:3px solid var(--royal);padding:10px 12px}
+.gl{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.kv{font-size:28px;font-weight:700;line-height:1.1;color:var(--navy)}
+.ks{font-size:13px;color:var(--mut)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{background:var(--navy);color:#fff;text-align:left;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:7px 8px;white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid var(--bd);vertical-align:top}
+tbody tr:nth-child(even) td{background:var(--t2)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.tot td{font-weight:700;color:var(--navy);background:var(--t1)!important;border-top:2px solid var(--navy)}
+td.lv{font-weight:700;color:var(--navy)}
+.call{background:var(--t1);border-left:4px solid var(--royal);padding:10px 14px;margin-bottom:10px}
+.db ul{margin:0 0 10px;padding-left:20px}
+.db li{margin-bottom:4px}
+.day{margin:18px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--navy);font-weight:700}
+.ent{border:1px solid var(--bd);border-left:4px solid #4C7DF0;padding:10px 12px;margin-bottom:8px}
+.ent.s0{border-left-color:#AEB6C2}.ent.s3{border-left-color:#131F66}.ent.wait{border-left-color:#F2A33A;background:#FFFAF0}
+.eh{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mut)}
+.et{font-weight:700;color:var(--navy);font-size:16px;margin:2px 0}
+.en{font-size:15px;margin-top:4px}
+.ea{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.addrow{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);max-width:calc(100% - 24px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:6px;font-size:15px;z-index:50;display:none}
+#toast.show{display:block}
+@media (max-width:640px){ #tools{flex-direction:row} #popLayers{top:104px} #flat{padding:106px 8px 64px} .top img{height:26px} .sp{font-size:22px} #sync{display:none} .fp{padding:8px 6px} .fh{font-size:9px} .fl{font-size:10px} .fc,.fx{min-height:30px} #key{font-size:12px} }
+.ph{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ph img{width:76px;height:76px;object-fit:cover;border:1px solid var(--bd);background:var(--t1)}
+.ph.big img{width:calc(50% - 3px);height:auto;aspect-ratio:4/3}
+.ph.snap img{width:100%;height:auto;aspect-ratio:auto}
+.ent.sf{border-left-color:#C81E1E}
+.tf{display:flex;flex-direction:column;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);gap:3px;flex:1 1 170px}
+.fc.hasf,.fi.hasf{box-shadow:inset 0 0 0 3px #C81E1E}
+input[type=file]{width:100%;padding:10px 0;font-size:15px}
+.du{border:1px solid var(--bd);padding:16px}
+.duh{display:flex;gap:14px;align-items:center;border-bottom:3px solid var(--navy);padding-bottom:10px;margin-bottom:12px}
+.duh img{height:38px}
+.dut{font-size:22px;font-weight:700;color:var(--navy);text-transform:uppercase;line-height:1.1}
+.du h4{margin:18px 0 6px;padding-bottom:4px;border-bottom:2px solid var(--royal);font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--navy)}
+.du p{margin:0 0 8px}
+.duf{margin-top:18px;padding-top:8px;border-top:3px solid var(--navy);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+</style>
+</head>
+<body class="login">
+<div id="testBar" hidden>Test environment. Nothing here is live, and data is saved on this device only.</div>
+
+<main id="scrLogin">
+<div class="lcard">
+<img src="assets/franmarine.png" alt="Franmarine">
+<h1>Scarabeo 9 Clean</h1>
+<p>Sign in to view cleaning progress.</p>
+<div id="testLogin" hidden>
+<p style="margin-bottom:10px">Choose who to sign in as.</p>
+<div style="display:flex;flex-direction:column;gap:8px">
+<button class="btnP" type="button" data-test="manager@test">Manager</button>
+<button class="btnP" type="button" data-test="crew@test">Crew</button>
+<button class="btnP" type="button" data-test="client@test">Client, read only</button>
+<button class="btnD" type="button" id="btnTestReset">Reset test data</button>
+</div>
+</div>
+<form id="fLogin">
+<label class="fld"><span>Email</span><input id="liEmail" type="email" autocomplete="username" required></label>
+<label class="fld"><span>Password</span><input id="liPass" type="password" autocomplete="current-password" required></label>
+<div class="msg" id="loginMsg" role="alert"></div>
+<button class="btnP" type="submit" style="width:100%">Sign in</button>
+</form>
+<button class="linkb" id="setupLink" type="button" hidden>First-time setup</button>
+<form id="fSetup" hidden>
+<p style="margin-top:8px">Create the first manager account. This works once, with the setup code.</p>
+<label class="fld"><span>Setup code</span><input id="suCode" autocomplete="off" required></label>
+<label class="fld"><span>Your name</span><input id="suName" autocomplete="name" required></label>
+<label class="fld"><span>Email</span><input id="suEmail" type="email" autocomplete="username" required></label>
+<label class="fld"><span>Password (10 or more characters)</span><input id="suPass" type="password" autocomplete="new-password" minlength="10" required></label>
+<div class="msg" id="setupMsg" role="alert"></div>
+<button class="btnP" type="submit" style="width:100%">Create manager account</button>
+</form>
+</div>
+</main>
+
+<div id="app">
+<header class="top">
+<img src="assets/franmarine.png" alt="Franmarine">
+<button id="strip" type="button" aria-label="Open progress summary">
+<span class="sp" id="sPct">0%</span>
+<span class="st"><b id="sTitle">Scarabeo 9 Clean</b><span id="sSub">cleaned</span><span class="sbar"><i id="sBar"></i></span></span>
+<span id="sync">Connecting</span>
+</button>
+<button class="btnD" id="btnMenu" type="button" aria-expanded="false">Menu</button>
+</header>
+
+<div id="view">
+<div id="fallback">3D view could not start in this browser. Use the Flat view.</div>
+<div id="jump" role="toolbar" aria-label="Go to surface"></div>
+<div id="tools">
+<button class="chip" id="btnFlat" type="button" aria-pressed="false">Flat view</button>
+<button class="chip" id="btnLayers" type="button" aria-expanded="false">Layers</button>
+</div>
+<div id="popLayers" hidden>
+<h3>Show</h3>
+<div class="chips"><button class="chip" type="button" data-layer="water">Water</button><button class="chip" type="button" data-layer="upper">Upper hull</button><button class="chip" type="button" data-layer="lines">Frames</button><button class="chip" type="button" data-layer="labels">Labels</button></div>
+<h3>Draft</h3>
+<div class="chips" style="margin-bottom:0"><button class="chip" type="button" data-draft="11.2">Transit 11.2 m</button><button class="chip" type="button" data-draft="17.1">Survival 17.1 m</button><button class="chip" type="button" data-draft="23.6">Operating 23.6 m</button></div>
+</div>
+<div id="flat" hidden></div>
+<div id="key"></div>
+</div>
+
+<div id="bar">
+<div id="barView">
+<div class="selT"><h2 id="selTitle">Nothing selected</h2><div id="selMeta">Tap a cell to see its status.</div></div>
+<span class="ro" id="roTag" hidden>Read only</span>
+<button class="btnD" id="btnDetail" type="button" hidden>Details</button>
+<button class="btnP" id="btnLog" type="button">Log cleaning</button>
+</div>
+<div id="barLog" hidden>
+<div id="paintInfo"><b id="pCount">Nothing marked yet</b><span id="pHint">Tap or drag across the cells you cleaned.</span></div>
+<div class="seg" role="group" aria-label="Mark as"><button type="button" data-tool="clean">Cleaned</button><button type="button" data-tool="undo">Not cleaned</button></div>
+<div class="seg" id="segMove" role="group" aria-label="Finger does"><button type="button" data-move="paint">Paint</button><button type="button" data-move="rotate">Rotate</button></div>
+<button class="btnD" id="btnCancel" type="button">Cancel</button>
+<button class="btnP" id="btnSave" type="button" style="flex:1 1 160px" disabled>Next</button>
+</div>
+</div>
+</div>
+
+<div id="menu" hidden>
+<button type="button" data-open="summary">Progress summary</button>
+<button type="button" data-open="log" id="mLog">Cleaning log</button>
+<button type="button" data-open="shift" id="mShift">Shift and standby</button>
+<button type="button" data-open="findings">Findings</button>
+<button type="button" data-open="daily">Daily updates</button>
+<button type="button" data-open="users" id="mUsers">Users</button>
+<button type="button" data-open="ref">Vessel reference</button>
+<button type="button" data-open="account">Account</button>
+</div>
+<div id="shade" hidden></div>
+<aside id="drawer" hidden aria-label="Panel">
+<div class="dh"><h2 id="dTitle">Summary</h2><button type="button" id="btnClose">Close</button></div>
+<div class="db">
+<div id="dSummary" hidden>
+<div class="dsec"><div class="kpis">
+<div class="kpi"><div class="gl">Hull cleaned</div><div class="kv" id="kPct">0%</div><div class="ks" id="kArea"></div></div>
+<div class="kpi"><div class="gl">Cleaned today</div><div class="kv" id="kToday">0 m²</div><div class="ks" id="kLast"></div></div>
+<div class="kpi"><div class="gl">Cells signed off</div><div class="kv" id="kSigned">0</div><div class="ks" id="kCells"></div></div>
+<div class="kpi"><div class="gl">Niche areas done</div><div class="kv" id="kNiche">0</div><div class="ks">thrusters and sea chests</div></div>
+</div></div>
+<div class="dsec" id="fcSec"><h2>Rate and forecast</h2><div id="fcBody"></div>
+<div id="planRow" style="display:flex;gap:8px;align-items:end;margin-top:10px" hidden><label class="fld" style="margin:0;flex:1"><span>Planned cleaning days</span><input class="in" id="planDays" type="number" min="1" max="200" inputmode="numeric"></label><button class="btnD" id="btnPlan" type="button">Save</button></div></div>
+<div class="dsec"><h2>By surface</h2><div class="tw"><table><thead><tr><th>Structure</th><th>Surface</th><th class="n">Area m²</th><th class="n">Cleaned m²</th><th class="n">%</th><th class="n">Signed off</th></tr></thead><tbody id="tbSurf"></tbody></table></div></div>
+<div class="dsec"><h2>Niche areas</h2><div class="tw"><table><thead><tr><th>Item</th><th>Position</th><th>Status</th></tr></thead><tbody id="tbNiche"></tbody></table></div></div>
+</div>
+<div id="dLog" hidden><div id="logBody"></div></div>
+<div id="dUsers" hidden>
+<div class="dsec"><h2>Add a user</h2>
+<form id="fAdd" class="addrow">
+<label class="fld" style="margin:0"><span>Name</span><input id="auName" required></label>
+<label class="fld" style="margin:0"><span>Email</span><input id="auEmail" type="email" required></label>
+<label class="fld" style="margin:0"><span>Role</span><select id="auRole"><option value="client">Client (read only)</option><option value="crew">Crew</option><option value="manager">Manager</option></select></label>
+<button class="btnP" type="submit">Add user</button>
+</form>
+<div class="msg" id="addMsg" role="alert"></div>
+<div class="call" id="pwBox" hidden><b>Temporary password</b><p id="pwText" style="margin:4px 0 0"></p></div>
+</div>
+<div class="dsec"><h2>Current users</h2><div id="userList"></div></div>
+</div>
+<div id="dRef" hidden>
+<div class="dsec"><h2>How the hull is divided</h2>
+<p>Each pontoon is cut into 28 frame bands along its length, two frame spaces (4 m) each, and 16 strips around its girth: four on each side, four across the bottom and four across the top. Cells are named by frame number so they match the drawings, and each is 16 m² or less.</p></div>
+<div class="dsec"><h2>Vessel particulars used</h2><div class="tw"><table><tbody>
+<tr><td class="lv">Pontoons</td><td>Two, 110.0 × 16.0 × 11.6 m moulded, R1500 bilge, 21.0 to 37.0 m off centreline</td></tr>
+<tr><td class="lv">Frames</td><td>2,000 mm spacing, FR-28 aft to FR28 forward</td></tr>
+<tr><td class="lv">Columns</td><td>Four, 16.0 × 16.0 m, corner radius 2.5 m</td></tr>
+<tr><td class="lv">Drafts</td><td>Transit 11.2 m, survival 17.1 m, operating 23.6 m</td></tr>
+<tr><td class="lv">Thrusters</td><td>Eight. THU-1 to 4 starboard, THU-5 to 8 port. THU-1 and THU-8 forward, THU-4 and THU-5 aft</td></tr>
+<tr><td class="lv">Sea chests</td><td>Eight, on the inboard side shell about 2 m above the baseline, below the columns. 18 gratings</td></tr>
+</tbody></table></div></div>
+<div class="dsec"><h2>Basis of the model</h2>
+<ul><li>General Arrangement YTRS309-110-001 Rev 11 and pontoon bottom plan YTRS309-021-022 Rev E: hull shape, frames, thruster positions, drafts.</li>
+<li>May 2026 dive reports: thruster numbering, sea chest positions and grating numbers, anodes on thrusters.</li>
+<li>Anode drawing YTRS309-395-01 Rev 2: ballast tank internals only, so nothing from it is modelled.</li></ul>
+<div class="call"><b>To be confirmed</b><ul style="margin:6px 0 0"><li>External hull anodes: none shown.</li><li>Port sea chest numbering fore and aft: shown with 1P and 2P forward.</li><li>Thruster shape, bracing size and derrick outline are generic.</li></ul></div>
+<p>Areas are measured from the model surface and are approximate. Pontoon tops are in scope at every draft.</p></div>
+</div>
+<div id="dEntry" hidden>
+<div class="et" style="font-size:18px" id="eWhat"></div><div class="ks" id="eSize" style="margin-bottom:14px"></div>
+<div id="eRatings">
+<label class="fld"><span>Fouling before cleaning</span><select id="eFr"></select></label>
+<label class="fld"><span>Coating condition after cleaning</span><select id="ePdr"></select></label>
+<label class="fld"><span>Photos</span><input id="ePick" type="file" accept="image/*" multiple></label>
+<div id="ePhotos"></div>
+</div>
+<label class="fld" style="margin-top:12px"><span>Note (crew and managers only)</span><input class="in" id="note" maxlength="500"></label>
+<button class="btnP" id="btnEntrySave" type="button" style="width:100%">Save entry</button>
+</div>
+<div id="dCell" hidden><div id="cellBody"></div></div>
+<div id="dFinding" hidden>
+<div class="et" style="font-size:18px;margin-bottom:12px" id="fWhere"></div>
+<label class="fld"><span>Type</span><select id="fKind"></select></label>
+<label class="fld"><span>What was found</span><input class="in" id="fNote" maxlength="500"></label>
+<label class="fld"><span>Photos</span><input id="fPick" type="file" accept="image/*" multiple></label>
+<div id="fPhotos"></div>
+<p class="ks" style="margin:10px 0">Findings stay internal until a manager shares them with the client.</p>
+<button class="btnP" id="btnFindSave" type="button" style="width:100%">Save finding</button>
+</div>
+<div id="dFindings" hidden><div id="findBody"></div></div>
+<div id="dShift" hidden>
+<div class="call" id="shNow"></div>
+<div class="ea" style="margin-bottom:14px"><button class="btnP" id="btnShift" type="button">Start shift</button></div>
+<div class="dsec"><h2>Standby</h2>
+<div id="sbFields"><label class="fld"><span>Reason</span><select id="sbReason"></select></label><label class="fld"><span>Note</span><input class="in" id="sbNote" maxlength="300"></label></div>
+<button class="btnD" id="btnStandby" type="button">Start standby</button></div>
+<div class="dsec"><h2>Day log</h2><label class="fld"><span>Day</span><input class="in" id="shDay" type="date"></label><div id="shBody"></div></div>
+</div>
+<div id="dDaily" hidden>
+<div id="duList">
+<div class="dsec" id="duNew"><h2>New update</h2><div style="display:flex;gap:8px;align-items:end"><label class="fld" style="margin:0;flex:1"><span>Day</span><input class="in" id="duDay" type="date"></label><button class="btnP" id="btnDuNew" type="button">Build</button></div></div>
+<div id="duItems"></div>
+</div>
+<div id="duEdit" hidden>
+<div class="ea" style="margin:0 0 10px"><button class="btnD" id="btnDuBack" type="button">All updates</button></div>
+<div class="call" id="duState"></div>
+<div id="duFields">
+<label class="fld"><span>Summary (edit as needed)</span><textarea class="in" id="duSummary" rows="5" style="padding:10px 12px;min-height:120px"></textarea></label>
+<label class="fld"><span>Plan for tomorrow</span><textarea class="in" id="duTomorrow" rows="3" style="padding:10px 12px;min-height:80px"></textarea></label>
+<label id="duFcRow" style="display:flex;align-items:center;gap:10px;min-height:44px;margin-bottom:8px"><input type="checkbox" id="duFc" style="width:20px;height:20px"> Include the rate and forecast in what the client sees</label>
+<div class="ea" style="margin-bottom:16px"><button class="btnD" id="btnDuSave" type="button">Save draft</button><button class="btnD" id="btnDuRebuild" type="button">Rebuild from log</button><button class="btnD dang" id="btnDuDelete" type="button">Delete draft</button><button class="btnP" id="btnDuSend" type="button">Approve and send</button></div>
+</div>
+<div id="duPreview"></div>
+</div>
+</div>
+<div id="dAccount" hidden>
+<div style="font-weight:700;color:var(--navy);font-size:19px" id="meName"></div>
+<div style="color:var(--mut);margin-bottom:16px" id="meInfo"></div>
+<label class="fld"><span>New password</span><input id="mePass" type="password" autocomplete="new-password" minlength="10"></label>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btnD" id="btnPass" type="button">Change password</button><button class="btnD" id="btnOut" type="button">Sign out</button></div>
+</div>
+</div>
+</aside>
+<div id="toast" role="status"></div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="vendor/supabase.js"></script>
+<script>
+(function(){
+'use strict';
+
+var H=11.6, HALF=8, PAR=43.65, R=1.5, COLTOP=33.6, NB=28;
+var PONTS=[{key:'S',name:'Starboard pontoon',short:'Stbd',zc:29,out:1},{key:'P',name:'Port pontoon',short:'Port',zc:-29,out:-1}];
+var STATUS=[{label:'Not cleaned',hex:'#AEB6C2',fg:'#0B1220'},{label:'Not cleaned',hex:'#AEB6C2',fg:'#0B1220'},{label:'Cleaned',hex:'#4C7DF0',fg:'#0B1220'},{label:'Signed off',hex:'#131F66',fg:'#FFFFFF'}];
+var STRIPS=[['t1','Top','outboard of centre','Top · out centre'],['t2','Top','outboard edge','Top · out edge'],
+  ['o4','Outboard side','strake 4 (top)','Out side 4'],['o3','Outboard side','strake 3','Out side 3'],['o2','Outboard side','strake 2','Out side 2'],['o1','Outboard side','strake 1 (bottom)','Out side 1'],
+  ['b2','Bottom','outboard edge','Bottom · out edge'],['b1','Bottom','outboard of centre','Bottom · out centre'],['c1','Bottom','inboard of centre','Bottom · in centre'],['c2','Bottom','inboard edge','Bottom · in edge'],
+  ['i1','Inboard side','strake 1 (bottom)','In side 1'],['i2','Inboard side','strake 2','In side 2'],['i3','Inboard side','strake 3','In side 3'],['i4','Inboard side','strake 4 (top)','In side 4'],
+  ['u2','Top','inboard edge','Top · in edge'],['u1','Top','inboard of centre','Top · in centre']];
+var STRIPMAP={}; STRIPS.forEach(function(s){STRIPMAP[s[0]]=s;});
+var DRY='#E9ECF2', ZINC='#F4F6F8', HILITE='#FF2D8A';
+var state={status:{},sel:null,draft:11.2,layers:{water:true,upper:true,lines:true,labels:true},mode:'view',tool:'clean',paint:{},rotate:false,iso:null,flat:false,view:''};
+var me=null;
+var zones={}, zoneOrder=[], items={}, itemOrder=[];
+var $=function(id){return document.getElementById(id);};
+var all=function(q){return Array.prototype.slice.call(document.querySelectorAll(q));};
+function fmt(n){return Math.round(n).toLocaleString('en-AU');}
+function lin(hex){var c=new THREE.Color(hex);c.convertSRGBToLinear();return c;}
+function fr(n){return 'FR'+n;}
+function bandName(b){ if(b===0) return 'Aft end to '+fr(-26); if(b===NB-1) return fr(26)+' to forward end'; return fr(-26+2*(b-1))+' to '+fr(-24+2*(b-1)); }
+function bandOf(x){ if(x<-52) return 0; return Math.min(NB-1,1+Math.floor((x+52)/4)); }
+
+/* ---------- niche items ---------- */
+(function(){
+  [['THU-1','S',40.5,-1],['THU-2','S',18.6,1],['THU-3','S',-18.6,1],['THU-4','S',-40.5,-1],
+   ['THU-5','P',-40.5,-1],['THU-6','P',-18.6,1],['THU-7','P',18.6,1],['THU-8','P',40.5,-1]].forEach(function(t){
+    var p=PONTS[t[1]==='S'?0:1], pos=p.name+', '+(t[2]>0?'forward':'aft')+' '+(t[3]>0?'outboard':'inboard');
+    items[t[0]]={id:t[0],type:'thr',title:'Thruster '+t[0],meta:pos+' · anodes fitted',pos:pos,list:p.short+' '+(t[2]>0?'fwd':'aft'),x:t[2],z:p.zc+p.out*t[3]*4,p:p};
+    itemOrder.push(t[0]);
+  });
+  [['1S','S',33.7,'1-2'],['2S','S',25.4,'3-4-5-6'],['3S','S',-25.4,'7-8'],['4S','S',-33.7,'9-10'],
+   ['1P','P',33.7,'17-18'],['2P','P',25.4,'15-16'],['3P','P',-25.4,'13-14'],['4P','P',-33.7,'11-12']].forEach(function(s){
+    var p=PONTS[s[1]==='S'?0:1], n=s[3].split('-').length, id='SC-'+s[0];
+    items[id]={id:id,type:'sc',title:'Sea chest '+s[0],meta:p.name+', inboard side, '+(s[2]>0?'forward':'aft')+' column · gratings '+s[3],grat:s[3],list:n+' gratings',x:s[2],p:p,n:n};
+    itemOrder.push(id);
+  });
+})();
+
+
+/* ---------- three setup ---------- */
+var view=$('view'), renderer=null;
+try{ renderer=new THREE.WebGLRenderer({antialias:true}); }catch(e){ $('fallback').style.display='flex'; }
+var scene, camera, controls, hullMeshes=[], hullGroup, lineGroup, cellGroup, itemGroup, anodeGroup, upperGroup, labelGroup, selGroup, waterGroup, lineMat, cellMat, hullMat, dryMat, zincMat;
+if(renderer){
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.outputEncoding=THREE.sRGBEncoding;
+  renderer.setClearColor(new THREE.Color('#DDE4F2'));
+  view.insertBefore(renderer.domElement,view.firstChild);
+  scene=new THREE.Scene();
+  camera=new THREE.PerspectiveCamera(32,1,1,3000);
+  controls=new THREE.OrbitControls(camera,renderer.domElement);
+  controls.enableDamping=true; controls.dampingFactor=0.12; controls.minDistance=8; controls.maxDistance=800; controls.target.set(0,8,0);
+  scene.add(new THREE.HemisphereLight(0xeaf2ff,0x56606e,0.95));
+  var sun=new THREE.DirectionalLight(0xffffff,0.75); sun.position.set(90,160,120); scene.add(sun);
+  var fill=new THREE.DirectionalLight(0xcfe0ff,0.45); fill.position.set(-60,-120,-40); scene.add(fill);
+  hullGroup=new THREE.Group(); lineGroup=new THREE.Group(); cellGroup=new THREE.Group(); itemGroup=new THREE.Group(); anodeGroup=new THREE.Group();
+  upperGroup=new THREE.Group(); labelGroup=new THREE.Group(); selGroup=new THREE.Group(); waterGroup=new THREE.Group();
+  scene.add(hullGroup,lineGroup,cellGroup,itemGroup,anodeGroup,upperGroup,selGroup,waterGroup,labelGroup);
+  lineMat=new THREE.LineBasicMaterial({color:0x0b1220,transparent:true,opacity:0.13});
+  cellMat=new THREE.LineBasicMaterial({color:0x0b1220,transparent:true,opacity:0.5});
+  hullMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.82,metalness:0.05,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+  dryMat=new THREE.MeshStandardMaterial({color:lin(DRY),roughness:0.8,metalness:0.05});
+  zincMat=new THREE.MeshStandardMaterial({color:lin(ZINC),roughness:0.5,metalness:0.35});
+}
+
+/* ---------- lofted hull builder ---------- */
+function buildLoft(rings, axisOf, classify){
+  var S=rings.length, P=rings[0].length, i, s, p;
+  var pos=new Float32Array(S*P*3);
+  for(s=0;s<S;s++) for(p=0;p<P;p++){ var v=rings[s][p]; pos[(s*P+p)*3]=v.x; pos[(s*P+p)*3+1]=v.y; pos[(s*P+p)*3+2]=v.z; }
+  var idx=[], quads=[];
+  var a=new THREE.Vector3(), b=new THREE.Vector3(), c=new THREE.Vector3(), d=new THREE.Vector3(), n=new THREE.Vector3(), cen=new THREE.Vector3(), e1=new THREE.Vector3(), e2=new THREE.Vector3();
+  for(s=0;s<S-1;s++) for(p=0;p<P;p++){
+    var p2=(p+1)%P, i0=s*P+p, i1=(s+1)*P+p, i2=(s+1)*P+p2, i3=s*P+p2;
+    a.copy(rings[s][p]); b.copy(rings[s+1][p]); c.copy(rings[s+1][p2]); d.copy(rings[s][p2]);
+    e1.subVectors(c,a); e2.subVectors(d,b); n.crossVectors(e1,e2);
+    var l=n.length(); if(l<1e-7) continue;
+    n.multiplyScalar(1/l); cen.copy(a).add(b).add(c).add(d).multiplyScalar(0.25);
+    if(n.dot(e1.subVectors(cen,axisOf(cen)))<0){ idx.push(i0,i2,i1,i0,i3,i2); n.negate(); } else idx.push(i0,i1,i2,i0,i2,i3);
+    quads.push({cen:cen.clone(),n:n.clone()});
+  }
+  var g0=new THREE.BufferGeometry(); g0.setAttribute('position',new THREE.BufferAttribute(pos,3)); g0.setIndex(idx); g0.computeVertexNormals();
+  var nrm=g0.attributes.normal.array, T=idx.length/3;
+  var P3=new Float32Array(T*9), N3=new Float32Array(T*9), C3=new Float32Array(T*9), faceZone=new Array(T);
+  var va=new THREE.Vector3(), vb=new THREE.Vector3(), vc=new THREE.Vector3();
+  for(var t=0;t<T;t++){
+    for(var k=0;k<3;k++){ var vi=idx[t*3+k]; for(i=0;i<3;i++){ P3[t*9+k*3+i]=pos[vi*3+i]; N3[t*9+k*3+i]=nrm[vi*3+i]; } }
+    var q=quads[Math.floor(t/2)], z=classify(q.cen,q.n); faceZone[t]=z;
+    if(z&&zones[z]){ va.fromArray(P3,t*9); vb.fromArray(P3,t*9+3); vc.fromArray(P3,t*9+6); var zz=zones[z], ta=vb.clone().sub(va).cross(vc.clone().sub(va)).length()/2; zz.area+=ta; zz.sx=(zz.sx||0)+ta*(va.x+vb.x+vc.x)/3; zz.sy=(zz.sy||0)+ta*(va.y+vb.y+vc.y)/3; zz.sz=(zz.sz||0)+ta*(va.z+vb.z+vc.z)/3; }
+  }
+  var g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(P3,3)); g.setAttribute('normal',new THREE.BufferAttribute(N3,3)); g.setAttribute('color',new THREE.BufferAttribute(C3,3));
+  var m=new THREE.Mesh(g,hullMat); m.userData.faceZone=faceZone; g0.dispose(); return m;
+}
+function halfBreadth(x){
+  var ax=Math.abs(x);
+  if(ax<=PAR) return HALF;
+  if(ax<=54.2) return HALF-(ax-PAR)*(6.8/10.55);
+  if(ax<55) return 1.2*Math.sqrt(Math.max(0,1-Math.pow((ax-54.2)/0.8,2)));
+  return 0;
+}
+function halfOutline(b){
+  var r=Math.min(R,b), pts=[], i, a;
+  [0,0.3,0.6,1].forEach(function(f){ pts.push([(b-r)*f,0]); });
+  for(i=1;i<=6;i++){ a=(-90+15*i)*Math.PI/180; pts.push([(b-r)+r*Math.cos(a),r+r*Math.sin(a)]); }
+  [2.9,5.8,8.7,H-r].forEach(function(y){ pts.push([b,y]); });
+  for(i=1;i<=6;i++){ a=15*i*Math.PI/180; pts.push([(b-r)+r*Math.cos(a),(H-r)+r*Math.sin(a)]); }
+  [0.6,0.3,0].forEach(function(f){ pts.push([(b-r)*f,H]); });
+  return pts;
+}
+function cellZone(p,strip,b){
+  var id=p.key+'-'+strip+'-'+b;
+  if(!zones[id]){
+    var st=STRIPMAP[strip];
+    zones[id]={id:id,kind:'cell',pont:p.key,strip:strip,band:b,group:p.name,surface:st[1],title:p.short+' pontoon · '+st[1]+', '+st[2]+' · '+bandName(b),meta:'',area:0};
+    zoneOrder.push(id);
+  }
+  return id;
+}
+function buildPontoon(p){
+  var xs=[], x, seen={};
+  function add(v){ var k=v.toFixed(3); if(!seen[k]){ seen[k]=1; xs.push(v);} }
+  for(x=-54;x<=54;x+=2) add(x);
+  [PAR,54.2,54.5,54.8,54.95,55].forEach(function(v){ add(v); add(-v); });
+  xs.sort(function(a,b){return a-b;});
+  var rings=xs.map(function(xv){
+    var h=halfOutline(halfBreadth(xv)), ring=[], i;
+    for(i=0;i<h.length;i++) ring.push(new THREE.Vector3(xv,h[i][1],p.zc+h[i][0]));
+    for(i=h.length-2;i>=1;i--) ring.push(new THREE.Vector3(xv,h[i][1],p.zc-h[i][0]));
+    return ring;
+  });
+  var mesh=buildLoft(rings,function(c){return new THREE.Vector3(c.x,H/2,p.zc);},function(c,n){
+    var b=bandOf(c.x), dz=(c.z-p.zc)*p.out, ob=dz>0, hb=halfBreadth(c.x), flat=hb-Math.min(R,hb), inner=flat>2.5&&Math.abs(dz)<0.6*flat;
+    if(Math.abs(n.y)>0.7071){
+      if(n.y<0) return cellZone(p,ob?(inner?'b1':'b2'):(inner?'c1':'c2'),b);
+      if(Math.abs(Math.abs(c.x)-30)<8) return null;
+      return cellZone(p,ob?(inner?'t1':'t2'):(inner?'u1':'u2'),b);
+    }
+    return cellZone(p,(ob?'o':'i')+(c.y<2.9?1:c.y<5.8?2:c.y<8.7?3:4),b);
+  });
+  mesh.userData.side=p.key; hullGroup.add(mesh); hullMeshes.push(mesh);
+  var lp=[], cp=[], s, q, P=rings[0].length, a, b2;
+  for(s=0;s<xs.length;s++){
+    var xr=xs[s]; if(Math.abs(xr/2-Math.round(xr/2))>1e-6 || Math.abs(xr)>54) continue;
+    var isCell=Math.abs(xr/4-Math.round(xr/4))<1e-6 && Math.abs(xr)<=52, tgt=isCell?cp:lp, ring=rings[s];
+    for(q=0;q<P;q++){ a=ring[q]; b2=ring[(q+1)%P]; tgt.push(a.x,a.y,a.z,b2.x,b2.y,b2.z); }
+  }
+  [0,2,6,10,11,12,16,20,22,P-2,P-6,P-10,P-11,P-12,P-16,P-20].forEach(function(pi){ for(s=0;s<xs.length-1;s++){ a=rings[s][pi]; b2=rings[s+1][pi]; cp.push(a.x,a.y,a.z,b2.x,b2.y,b2.z); } });
+  var lg=new THREE.BufferGeometry(); lg.setAttribute('position',new THREE.Float32BufferAttribute(lp,3)); var lo=new THREE.LineSegments(lg,lineMat); lo.userData.side=p.key; lineGroup.add(lo);
+  var cg=new THREE.BufferGeometry(); cg.setAttribute('position',new THREE.Float32BufferAttribute(cp,3)); var co=new THREE.LineSegments(cg,cellMat); co.userData.side=p.key; cellGroup.add(co);
+}
+function colOutline(){
+  var pts=[], r=2.5, h=HALF, corners=[[h-r,h-r,0],[-(h-r),h-r,90],[-(h-r),-(h-r),180],[h-r,-(h-r),270]];
+  corners.forEach(function(c,ci){
+    for(var i=0;i<=6;i++){ var a=(c[2]+15*i)*Math.PI/180; pts.push([c[0]+r*Math.cos(a),c[1]+r*Math.sin(a)]); }
+    var nx=corners[(ci+1)%4], a1=(c[2]+90)*Math.PI/180, a2=nx[2]*Math.PI/180;
+    var sx=c[0]+r*Math.cos(a1), sz=c[1]+r*Math.sin(a1), ex=nx[0]+r*Math.cos(a2), ez=nx[1]+r*Math.sin(a2);
+    for(var j=1;j<4;j++) pts.push([sx+(ex-sx)*j/4,sz+(ez-sz)*j/4]);
+  });
+  return pts;
+}
+function buildColumn(p,e){
+  var D=state.draft, cx=e*30, wet=D>H, ys=[], y, o=colOutline();
+  for(y=H;y<COLTOP-0.01;y+=2.2) ys.push(y);
+  ys.push(COLTOP); if(wet&&D<COLTOP) ys.push(D);
+  ys.sort(function(a,b){return a-b;}); ys=ys.filter(function(v,i){return i===0||v-ys[i-1]>0.05;});
+  var cname=p.name.replace(' pontoon','')+' '+(e>0?'forward':'aft')+' column', cid='C-'+p.key+(e>0?'F':'A');
+  var fn={ob:'Outboard face',ib:'Inboard face',fw:'Forward face',af:'Aft face'};
+  function cz(k){ var id=cid+'-'+k; if(!zones[id]){ zones[id]={id:id,kind:'col',group:'Columns',surface:cname,title:cname+' · '+fn[k],meta:'Pontoon deck to waterline, '+(Math.min(D,COLTOP)-H).toFixed(1)+' m',area:0}; zoneOrder.push(id);} return id; }
+  var rings=ys.map(function(yv){ return o.map(function(q){ return new THREE.Vector3(cx+q[0],yv,p.zc+q[1]); }); });
+  var mesh=buildLoft(rings,function(c){return new THREE.Vector3(cx,c.y,p.zc);},function(c,n){
+    if(!wet||c.y>D-0.001) return null;
+    if(Math.abs(n.x)>Math.abs(n.z)) return cz(n.x>0?'fw':'af');
+    return cz((n.z*p.out>0)?'ob':'ib');
+  });
+  mesh.userData.side=p.key; hullGroup.add(mesh); hullMeshes.push(mesh);
+  var lp=[], s, q, a, b;
+  for(s=0;s<rings.length;s++) for(q=0;q<o.length;q++){ a=rings[s][q]; b=rings[s][(q+1)%o.length]; lp.push(a.x,a.y,a.z,b.x,b.y,b.z); }
+  [0,6,8,10,16,18,20,26,28,30,36,38].forEach(function(pi){ a=rings[0][pi]; b=rings[rings.length-1][pi]; lp.push(a.x,a.y,a.z,b.x,b.y,b.z); });
+  var lg=new THREE.BufferGeometry(); lg.setAttribute('position',new THREE.Float32BufferAttribute(lp,3)); var lo=new THREE.LineSegments(lg,lineMat); lo.userData.side=p.key; lineGroup.add(lo);
+}
+function clearGroup(g){ while(g.children.length){ var c=g.children.pop(); if(c.geometry) c.geometry.dispose(); } }
+function buildHull(){
+  clearGroup(hullGroup); clearGroup(lineGroup); clearGroup(cellGroup); hullMeshes=[]; zones={}; zoneOrder=[];
+  PONTS.forEach(function(p){ buildPontoon(p); buildColumn(p,-1); buildColumn(p,1); });
+  var dryTop=state.draft<=H;
+  zoneOrder.forEach(function(id){ var z=zones[id]; if(z.kind==='cell') z.meta=(z.strip.indexOf('tp')===0&&dryTop)?'above the waterline at this draft':''; });
+  waterGroup.position.y=state.draft;
+}
+
+/* ---------- static structure ---------- */
+function makeText(text,opts){
+  opts=opts||{}; var c=document.createElement('canvas'), x=c.getContext('2d'), f='700 56px Calibri, Carlito, Arial, sans-serif';
+  x.font=f; var w=Math.ceil(x.measureText(text).width)+36; c.width=w; c.height=84; x.font=f;
+  x.fillStyle=opts.bg||'rgba(19,31,102,0.92)'; var r=14; x.beginPath(); x.moveTo(r,0); x.arcTo(w,0,w,84,r); x.arcTo(w,84,0,84,r); x.arcTo(0,84,0,0,r); x.arcTo(0,0,w,0,r); x.fill();
+  x.fillStyle='#fff'; x.textBaseline='middle'; x.fillText(text,18,44);
+  var t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding;
+  var s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true})); var hgt=opts.h||2.2; s.scale.set(hgt*w/84,hgt,1); s.renderOrder=20; return s;
+}
+function buildStatic(){
+  var upMat=new THREE.MeshStandardMaterial({color:lin('#C9D0DB'),transparent:true,opacity:0.3,roughness:0.9,depthWrite:false});
+  var box=new THREE.Mesh(new THREE.BoxGeometry(74,8.8,74),upMat); box.position.set(0,COLTOP+4.4,0); upperGroup.add(box);
+  var em=new THREE.LineBasicMaterial({color:0x4a5672,transparent:true,opacity:0.55});
+  var ed=new THREE.LineSegments(new THREE.EdgesGeometry(box.geometry),em); ed.position.copy(box.position); upperGroup.add(ed);
+  var mp=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(26,8.8,9)),em); mp.position.copy(box.position); upperGroup.add(mp);
+  var dk=[], bw=7, tw=2.2, y0=49.4, y1=104, lv=6, i, j, cs=[[1,1],[1,-1],[-1,-1],[-1,1]];
+  for(i=0;i<=lv;i++){ var f=i/lv, hw=bw+(tw-bw)*f, yy=y0+(y1-y0)*f, f2=(i+1)/lv, hw2=bw+(tw-bw)*f2, yy2=y0+(y1-y0)*f2;
+    for(j=0;j<4;j++){ var a=cs[j], b=cs[(j+1)%4]; dk.push(a[0]*hw,yy,a[1]*hw,b[0]*hw,yy,b[1]*hw);
+      if(i<lv){ dk.push(a[0]*hw,yy,a[1]*hw,a[0]*hw2,yy2,a[1]*hw2); dk.push(a[0]*hw,yy,a[1]*hw,b[0]*hw2,yy2,b[1]*hw2); } } }
+  cs.forEach(function(a){ dk.push(a[0]*bw,COLTOP+8.8,a[1]*bw,a[0]*bw,y0,a[1]*bw); });
+  var dg=new THREE.BufferGeometry(); dg.setAttribute('position',new THREE.Float32BufferAttribute(dk,3)); upperGroup.add(new THREE.LineSegments(dg,em));
+  [-34,-26,26,34].forEach(function(x){ var t=new THREE.Mesh(new THREE.CylinderGeometry(0.9,0.9,42,24),dryMat); t.rotation.x=Math.PI/2; t.position.set(x,15.2,0); t.userData.side='X'; itemGroup.add(t); });
+  var c=document.createElement('canvas'); c.width=64; c.height=1408; var g=c.getContext('2d');
+  g.fillStyle='#F6C945'; g.fillRect(0,0,64,1408); g.fillStyle='#111'; g.font='700 22px Arial'; g.textAlign='center';
+  for(var m=0;m<=22;m++){ var py=1408-m*64; g.fillRect(0,py-3,m%2?24:64,6); if(m%2===0&&m>0&&m<22) g.fillText(String(Math.round(H+m)),32,py-12); }
+  var tex=new THREE.CanvasTexture(c); tex.encoding=THREE.sRGBEncoding; var dm=new THREE.MeshBasicMaterial({map:tex});
+  PONTS.forEach(function(p){ [-1,1].forEach(function(e){ var pl=new THREE.Mesh(new THREE.PlaneGeometry(0.9,22),dm); pl.position.set(e*30-4.2,H+11,p.zc+p.out*8.03); if(p.out<0) pl.rotation.y=Math.PI; upperGroup.add(pl); }); });
+  var w=new THREE.Mesh(new THREE.PlaneGeometry(420,340),new THREE.MeshStandardMaterial({color:lin('#2F7EC2'),transparent:true,opacity:0.22,roughness:0.25,metalness:0.1,side:THREE.DoubleSide,depthWrite:false}));
+  w.rotation.x=-Math.PI/2; w.renderOrder=5; waterGroup.add(w);
+  var l1=makeText('STARBOARD',{h:3}); l1.position.set(0,5,42); l1.userData.side='S'; labelGroup.add(l1);
+  var l2=makeText('PORT',{h:3}); l2.position.set(0,5,-42); l2.userData.side='P'; labelGroup.add(l2);
+  var l3=makeText('FWD',{h:3,bg:'rgba(33,64,200,0.95)'}); l3.position.set(62,6,0); labelGroup.add(l3);
+  var l4=makeText('AFT',{h:3,bg:'rgba(92,101,119,0.95)'}); l4.position.set(-62,6,0); labelGroup.add(l4);
+  PONTS.forEach(function(p){ for(var k=-24;k<=24;k+=8){ var t=makeText(fr(k),{h:1.3,bg:'rgba(28,36,52,0.8)'}); t.position.set(k*2,H+1.4,p.zc+p.out*8.6); t.userData.side=p.key; labelGroup.add(t); } });
+}
+
+/* ---------- thrusters, sea chests, anodes ---------- */
+function tag(m,id){ m.userData.item=id; return m; }
+function buildThruster(it){
+  var g=new THREE.Group(), id=it.id, k, cy=-2.3;
+  var mat=new THREE.MeshStandardMaterial({roughness:0.65,metalness:0.2}); it.mat=mat;
+  var bronze=new THREE.MeshStandardMaterial({color:lin('#B5894A'),roughness:0.4,metalness:0.6});
+  var plate=new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.4,0.14,48),mat); plate.position.y=-0.07; g.add(tag(plate,id));
+  var ring=new THREE.Mesh(new THREE.TorusGeometry(2.4,0.08,8,48),mat); ring.rotation.x=Math.PI/2; ring.position.y=-0.14; g.add(tag(ring,id));
+  var stem=new THREE.Mesh(new THREE.CylinderGeometry(0.85,0.6,1.5,28),mat); stem.position.y=-0.85; g.add(tag(stem,id));
+  var pod=new THREE.Mesh(new THREE.CylinderGeometry(0.68,0.68,2.3,28),mat); pod.rotation.z=Math.PI/2; pod.position.set(0.35,cy,0); g.add(tag(pod,id));
+  var bulb=new THREE.Mesh(new THREE.SphereGeometry(0.68,28,18),mat); bulb.scale.x=1.5; bulb.position.set(1.5,cy,0); g.add(tag(bulb,id));
+  var prof=[[1.6,-0.95],[1.52,-0.55],[1.5,0.2],[1.56,0.95],[1.66,0.98],[1.82,0.55],[1.86,-0.2],[1.78,-0.8],[1.6,-0.95]].map(function(q){return new THREE.Vector2(q[0],q[1]);});
+  var noz=new THREE.Mesh(new THREE.LatheGeometry(prof,56),mat); noz.rotation.z=-Math.PI/2; noz.position.set(-1.05,cy,0); g.add(tag(noz,id));
+  var hub=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.5,0.9,24),bronze); hub.rotation.z=Math.PI/2; hub.position.set(-1.05,cy,0); g.add(tag(hub,id));
+  var cap=new THREE.Mesh(new THREE.ConeGeometry(0.42,0.7,24),bronze); cap.rotation.z=Math.PI/2; cap.position.set(-1.85,cy,0); g.add(tag(cap,id));
+  for(k=0;k<4;k++){ var arm=new THREE.Group(); arm.position.set(-1.05,cy,0); arm.rotation.x=k*Math.PI/2+0.4;
+    var bl=new THREE.Mesh(new THREE.BoxGeometry(0.1,1.08,0.78),bronze); bl.position.y=0.92; bl.rotation.y=0.62; arm.add(tag(bl,id)); g.add(arm); }
+  [-1,1].forEach(function(sgn){ var st=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.14,1.0),mat); st.position.set(-0.2,cy,sgn*1.1); g.add(tag(st,id)); });
+  var st2=new THREE.Mesh(new THREE.BoxGeometry(0.9,1.0,0.14),mat); st2.position.set(-0.2,cy-1.1,0); g.add(tag(st2,id));
+  for(k=0;k<8;k++){ var a=k*Math.PI/4+Math.PI/8, an=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.12,0.26),zincMat); an.position.set(-1.1,cy+1.9*Math.cos(a),1.9*Math.sin(a)); an.rotation.x=a; g.add(tag(an,id)); }
+  [0,Math.PI].forEach(function(a){ var an=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.5,0.3),zincMat); an.position.set(0.78*Math.cos(a),-0.9,0); g.add(tag(an,id)); });
+  g.position.set(it.x,0,it.z); g.userData.side=it.p.key; itemGroup.add(g); it.obj=g;
+  var lb=makeText(id,{h:1.7}); lb.position.set(it.x,-5.6,it.z); lb.userData.side=it.p.key; labelGroup.add(lb);
+}
+function buildSeaChest(it){
+  var g=new THREE.Group(), id=it.id, n=it.n, cols=n>2?2:n, rows=Math.ceil(n/cols), pitch=1.9, rp=1.6, w=cols*pitch+0.1, hh=rows*rp+0.15, cyo=(rows-1)*rp/2;
+  var mat=new THREE.MeshStandardMaterial({roughness:0.6,metalness:0.3}); it.mat=mat;
+  var dark=new THREE.MeshStandardMaterial({color:lin('#1C222D'),roughness:0.9});
+  var back=new THREE.Mesh(new THREE.BoxGeometry(w,hh,0.06),dark); back.position.set(0,cyo,0.03); g.add(tag(back,id));
+  [[w,0.12,0,hh/2],[w,0.12,0,-hh/2],[0.12,hh+0.12,w/2,0],[0.12,hh+0.12,-w/2,0]].forEach(function(f){ var m=new THREE.Mesh(new THREE.BoxGeometry(f[0],f[1],0.16),mat); m.position.set(f[2],cyo+f[3],0.08); g.add(tag(m,id)); });
+  for(var i=0;i<n;i++){
+    var gx=((i%cols)-(cols-1)/2)*pitch, gy=Math.floor(i/cols)*rp;
+    [[1.25,0.09,0,0.62],[1.25,0.09,0,-0.62],[0.09,1.33,0.62,0],[0.09,1.33,-0.62,0]].forEach(function(f){ var m=new THREE.Mesh(new THREE.BoxGeometry(f[0],f[1],0.14),mat); m.position.set(gx+f[2],gy+f[3],0.1); g.add(tag(m,id)); });
+    for(var b=0;b<7;b++){ var bar=new THREE.Mesh(new THREE.BoxGeometry(0.05,1.2,0.1),mat); bar.position.set(gx-0.48+b*0.16,gy,0.09); g.add(tag(bar,id)); }
+    [[-0.55,0.55],[0.55,0.55],[-0.55,-0.55],[0.55,-0.55]].forEach(function(q){ var bo=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.06,10),zincMat); bo.rotation.x=Math.PI/2; bo.position.set(gx+q[0],gy+q[1],0.18); g.add(tag(bo,id)); });
+  }
+  var p=it.p; it.z=p.zc-p.out*HALF;
+  g.position.set(it.x,2.35,it.z); g.rotation.y=p.out>0?Math.PI:0; g.userData.side=p.key; itemGroup.add(g); it.obj=g;
+  var lb=makeText('SC '+id.slice(3),{h:1.5}); lb.position.set(it.x,2.35+hh+0.6,it.z-p.out*0.6); lb.userData.side=p.key; labelGroup.add(lb);
+}
+function buildAnodes(){
+  var geo=new THREE.BoxGeometry(1.1,0.16,0.2), list=[], x;
+  PONTS.forEach(function(p){ for(x=-40;x<=40;x+=8){
+    [3.2,7.6].forEach(function(y){ list.push([x+2,y,p.zc+8.08,Math.PI/2]); list.push([x+2,y,p.zc-8.08,Math.PI/2]); });
+    list.push([x+4,-0.08,p.zc+4.6,0]); list.push([x+4,-0.08,p.zc-4.6,0]); } });
+  var im=new THREE.InstancedMesh(geo,zincMat,list.length), o=new THREE.Object3D();
+  list.forEach(function(q,i){ o.position.set(q[0],q[1],q[2]); o.rotation.set(q[3],0,0); o.updateMatrix(); im.setMatrixAt(i,o.matrix); });
+  anodeGroup.add(im);
+}
+
+
+/* ================= app: state helpers ================= */
+var SB_URL='https://nrobfopjgjkjnpkqslle.supabase.co', SB_KEY='sb_publishable_f8uGxxmcrNDu7151DMUf5Q_TdKqldyY', JOB_ID='FS0183';
+var sb=window.supabase.createClient(SB_URL,SB_KEY);
+var job=null, serverStatus={}, serverAt={}, metaAt={}, pending=[], flushing=false, liveOK=false, channel=null, starting=false, paintQueued=false;
+var logRows=[], openPanel=null, camReady=false;
+var DRAFTC={clean:'#F2A33A',undo:'#E86A5C'};
+var FACE={out:'Outboard side',under:'Bottom','in':'Inboard side',top:'Top'};
+function canEdit(){ return !!me&&(me.role==='crew'||me.role==='manager'); }
+function isMgr(){ return !!me&&me.role==='manager'; }
+function shown(id){ var s=state.status[id]||0; return s===1?0:s; }
+function ls(k,v){ try{ if(v===undefined){ var r=localStorage.getItem(k); return r?JSON.parse(r):null; } localStorage.setItem(k,JSON.stringify(v)); }catch(e){} return null; }
+function uuid(){ return (window.crypto&&crypto.randomUUID)?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){ var r=Math.random()*16|0; return (c==='x'?r:(r&3|8)).toString(16); }); }
+function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function fmtTime(t){ var d=new Date(t); return isNaN(d)?'':d.toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}); }
+function toast(msg){ var t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(function(){ t.classList.remove('show'); },5000); }
+function bandLo(b){ return b===0?'aft end':fr(-26+2*(b-1)); }
+function bandHi(b){ return b===NB-1?'forward end':fr(-24+2*(b-1)); }
+function areaOf(ids){ var a=0; ids.forEach(function(i){ if(zones[i]) a+=zones[i].area; }); return a; }
+function describe(ids){
+  var groups={}, order=[], its=[];
+  ids.forEach(function(id){
+    var z=zones[id];
+    if(!z){ if(items[id]) its.push(items[id].type==='thr'?id:'Sea chest '+id.slice(3)); return; }
+    var k=z.kind==='cell'?(z.pont+'|'+z.surface):('C|'+z.surface), g=groups[k];
+    if(!g){ g=groups[k]={z:z,min:99,max:-1,n:0}; order.push(k); }
+    g.n++; if(z.kind==='cell'){ g.min=Math.min(g.min,z.band); g.max=Math.max(g.max,z.band); }
+  });
+  var parts=order.map(function(k){ var g=groups[k], z=g.z;
+    if(z.kind!=='cell') return z.surface+' ('+g.n+(g.n===1?' face)':' faces)');
+    return (z.pont==='S'?'Stbd ':'Port ')+z.surface.toLowerCase()+', '+bandLo(g.min)+' to '+bandHi(g.max); });
+  return parts.concat(its).join('; ').slice(0,200);
+}
+function compute(){
+  var t={total:0,done:0,signed:0,count:0,cleaned:0,today:0,rows:{},order:[],niche:0,last:''}, d0=new Date(); d0.setHours(0,0,0,0);
+  zoneOrder.forEach(function(id){
+    var z=zones[id], s=shown(id), surf=z.kind==='cell'?z.surface:'Wetted faces', key=z.group+'|'+surf, r=t.rows[key];
+    if(!r){ r=t.rows[key]={group:z.group,surface:surf,cells:0,area:0,done:0,signed:0}; t.order.push(key); }
+    t.total+=z.area; t.count++; r.cells++; r.area+=z.area;
+    if(s>=2){ t.done+=z.area; r.done+=z.area; t.cleaned++; if(metaAt[id]&&new Date(metaAt[id])>=d0) t.today+=z.area; }
+    if(s===3){ t.signed++; r.signed++; }
+  });
+  itemOrder.forEach(function(id){ if(shown(id)>=2) t.niche++; });
+  for(var k in metaAt) if(metaAt[k]&&new Date(metaAt[k])>new Date(t.last||0)) t.last=metaAt[k];
+  t.pct=t.total?Math.round(t.done/t.total*100):0; return t;
+}
+
+/* ================= colours, selection, isolate ================= */
+function recolor(){
+  if(renderer){
+    var cols=STATUS.map(function(s){ return lin(s.hex); }), dry=lin(DRY), dc=lin(DRAFTC[state.tool]);
+    hullMeshes.forEach(function(m){
+      var fz=m.userData.faceZone, arr=m.geometry.attributes.color.array;
+      for(var t=0;t<fz.length;t++){ var id=fz[t], c=id&&zones[id]?(state.paint[id]?dc:cols[shown(id)]):dry; for(var k=0;k<3;k++){ arr[t*9+k*3]=c.r; arr[t*9+k*3+1]=c.g; arr[t*9+k*3+2]=c.b; } }
+      m.geometry.attributes.color.needsUpdate=true;
+    });
+    itemOrder.forEach(function(id){ if(items[id].mat) items[id].mat.color.copy(state.paint[id]?dc:cols[shown(id)]); });
+  }
+  if(state.flat) paintFlat();
+}
+function updateSelection(){
+  if(!renderer) return;
+  clearGroup(selGroup);
+  var id=state.mode==='view'?state.sel:null; if(!id) return;
+  var lm=new THREE.LineBasicMaterial({color:new THREE.Color(HILITE),depthTest:false,transparent:true});
+  if(zones[id]){
+    hullMeshes.forEach(function(m){
+      var fz=m.userData.faceZone, src=m.geometry.attributes.position.array, out=[], t, k;
+      for(t=0;t<fz.length;t++) if(fz[t]===id) for(k=0;k<9;k++) out.push(src[t*9+k]);
+      if(!out.length) return;
+      var edges={}, vs=[];
+      for(t=0;t<out.length/9;t++){ var v=[]; for(k=0;k<3;k++) v.push(out[t*9+k*3].toFixed(2)+','+out[t*9+k*3+1].toFixed(2)+','+out[t*9+k*3+2].toFixed(2));
+        for(k=0;k<3;k++){ var p=v[k], q=v[(k+1)%3], kk=p<q?p+'|'+q:q+'|'+p; edges[kk]=(edges[kk]||0)+1; } }
+      Object.keys(edges).forEach(function(kk){ if(edges[kk]===1) kk.split('|').forEach(function(s){ s.split(',').forEach(function(n){ vs.push(parseFloat(n)); }); }); });
+      var eg=new THREE.BufferGeometry(); eg.setAttribute('position',new THREE.Float32BufferAttribute(vs,3));
+      var lsg=new THREE.LineSegments(eg,lm); lsg.renderOrder=15; selGroup.add(lsg);
+    });
+  } else if(items[id]&&items[id].obj){
+    var bh=new THREE.BoxHelper(items[id].obj,new THREE.Color(HILITE)); bh.material.depthTest=false; bh.renderOrder=15; selGroup.add(bh);
+  }
+}
+function applyVis(){
+  if(!renderer) return;
+  var iso=state.iso;
+  [hullGroup,lineGroup,cellGroup,itemGroup,labelGroup,markGroup].forEach(function(g){ if(!g) return; g.children.forEach(function(o){ var s=o.userData.side; o.visible=!iso||!s||s===iso; }); });
+  waterGroup.visible=state.layers.water; upperGroup.visible=state.layers.upper&&!iso; lineGroup.visible=state.layers.lines; labelGroup.visible=state.layers.labels;
+}
+
+/* ================= camera ================= */
+var resize=function(){}, setCam=function(){};
+function jump(pont,face){
+  state.iso=pont||null; applyVis();
+  if(!pont){ setCam([0.5,0.3,1],[0,8,0],140,1.25); }
+  else {
+    var p=PONTS[pont==='S'?0:1], dir={out:[0.22,0.2,p.out],'in':[0.22,0.2,-p.out],under:[0.18,-1,p.out*0.32],top:[0.18,1,p.out*0.32]}[face];
+    setCam(dir,[0,5.8,p.zc],118,1.75);
+  }
+  state.view=(pont||'')+(face||''); if(state.flat) buildFlat(); refreshUI();
+}
+
+/* ================= painting and saving ================= */
+var erasing=false;
+function eligible(id){ if(!zones[id]&&!items[id]) return false; return state.tool==='clean'?shown(id)<2:shown(id)>=2&&(isMgr()||shown(id)===2); }
+function applyPaint(id){
+  if(!id||!eligible(id)) return;
+  if(erasing){ if(!state.paint[id]) return; delete state.paint[id]; } else { if(state.paint[id]) return; state.paint[id]=1; }
+  recolor(); refreshBar();
+}
+function startLog(){ if(!canEdit()) return; state.mode='log'; state.tool='clean'; state.paint={}; state.rotate=false; syncControls(); updateSelection(); recolor(); refreshUI(); resize(); }
+function endLog(){ state.mode='view'; state.paint={}; state.rotate=false; syncControls(); updateSelection(); recolor(); refreshUI(); resize(); }
+function syncControls(){ if(controls) controls.enableRotate=!(state.mode==='log'&&!state.rotate); $('flat').classList.toggle('painting',state.mode==='log'); }
+function pushOp(cells,status,label,note,extra){
+  extra=extra||{};
+  pending.push({uuid:uuid(),cells:cells,status:status,note:note||'',label:label,at:new Date().toISOString(),fr:extra.fr==null?null:extra.fr,pdr:extra.pdr==null?null:extra.pdr,photos:extra.photos||[]});
+  ls('hcp_q_'+me.id,pending); rebuildStatus(); recolor(); refreshUI(); flush();
+}
+function select(id){ state.sel=id; updateSelection(); if(state.flat) paintFlat(); refreshBar(); }
+
+/* ================= flat view ================= */
+function buildFlat(){
+  var html='', narrow=window.innerWidth<700, per=narrow?14:NB, b;
+  var face=state.iso?FACE[(state.view||'').slice(1)]:null, rows=STRIPS.filter(function(s){ return !face||s[1]===face; });
+  PONTS.forEach(function(p){
+    if(state.iso&&state.iso!==p.key) return;
+    html+='<div class="fp"><h3>'+p.name+(face?' · '+face:'')+'</h3>';
+    for(var c0=0;c0<NB;c0+=per){
+      if(per<NB) html+='<div class="fsub">'+(c0===0?'Aft half':'Forward half')+'</div>';
+      html+='<div class="fscroll"><div class="fgrid'+(face?' big':'')+'" style="grid-template-columns:'+(narrow?'62px':'118px')+' repeat('+per+',minmax('+(narrow?15:20)+'px,1fr))"><div class="fh" style="text-align:left">Frame</div>';
+      for(b=c0;b<c0+per;b++) html+='<div class="fh">'+(b===0?'Aft':b===NB-1?'Fwd':(-26+2*(b-1)))+'</div>';
+      rows.forEach(function(s){
+        html+='<div class="fl">'+s[3]+'</div>';
+        for(b=c0;b<c0+per;b++){ var id=p.key+'-'+s[0]+'-'+b; html+=zones[id]?'<button type="button" class="fc" data-id="'+id+'" aria-label="'+esc(zones[id].title)+'"></button>':'<div class="fx" aria-hidden="true"></div>'; }
+      });
+      html+='</div></div>';
+    }
+    html+='<div class="fchips">';
+    itemOrder.forEach(function(id){ var it=items[id]; if(it.p.key===p.key) html+='<button type="button" class="fi" data-id="'+id+'">'+(it.type==='thr'?id:'Sea chest '+id.slice(3))+'</button>'; });
+    zoneOrder.forEach(function(id){ var z=zones[id]; if(z.kind==='col'&&id.charAt(2)===p.key) html+='<button type="button" class="fi" data-id="'+id+'">'+esc(z.title.replace(p.name.replace(' pontoon','')+' ',''))+'</button>'; });
+    html+='</div></div>';
+  });
+  $('flat').innerHTML=html; paintFlat();
+}
+function paintFlat(){
+  var fset={}; findings.forEach(function(f){ if(!f.resolved) fset[f.cell_id]=1; });
+  all('#flat [data-id]').forEach(function(el){
+    var id=el.getAttribute('data-id'), dr=!!state.paint[id], s=shown(id);
+    el.style.background=dr?DRAFTC[state.tool]:STATUS[s].hex; el.style.color=(!dr&&s===3)?'#fff':'#0B1220';
+    el.classList.toggle('sel',state.mode==='view'&&state.sel===id); el.classList.toggle('hasf',!!fset[id]);
+  });
+}
+
+/* ================= UI refresh ================= */
+function refreshBar(){
+  var log=state.mode==='log';
+  $('barView').hidden=log; $('barLog').hidden=!log;
+  if(log){
+    var ids=Object.keys(state.paint), a=areaOf(ids), n=ids.length;
+    $('pCount').textContent=n?(n+(n===1?' item':' items')+(a?' · '+fmt(a)+' m²':'')):'Nothing marked yet';
+    $('pHint').textContent=state.tool==='clean'?'Tap or drag across the cells you cleaned.':'Tap or drag across cells to mark them not cleaned.';
+    $('btnSave').disabled=!n;
+    all('[data-tool]').forEach(function(b){ b.setAttribute('aria-pressed',b.getAttribute('data-tool')===state.tool?'true':'false'); });
+    all('[data-move]').forEach(function(b){ b.setAttribute('aria-pressed',(b.getAttribute('data-move')==='rotate')===state.rotate?'true':'false'); });
+    $('segMove').hidden=state.flat;
+  } else {
+    var id=state.sel, o=zones[id]||items[id];
+    if(o){ var s=shown(id); $('selTitle').textContent=o.title;
+      $('selMeta').textContent=(zones[id]?fmt(o.area)+' m² · ':'')+(o.meta?o.meta+' · ':'')+STATUS[s].label+(s>=2&&metaAt[id]?' · '+fmtTime(metaAt[id]):''); }
+    else { $('selTitle').textContent=canEdit()?'Ready to log':'Live view'; $('selMeta').textContent='Tap a cell to see its status.'; }
+    $('btnLog').hidden=!canEdit(); $('roTag').hidden=canEdit(); $('btnDetail').hidden=!o;
+    if(o){ var nf=findings.filter(function(f){ return f.cell_id===id&&!f.resolved; }).length; if(nf) $('selMeta').textContent+=' · '+nf+(nf===1?' finding':' findings'); }
+  }
+}
+function refreshUI(){
+  var t=compute();
+  $('sPct').textContent=t.pct+'%'; $('sBar').style.width=t.pct+'%';
+  $('sSub').textContent=fmt(t.done)+' of '+fmt(t.total)+' m² cleaned'+(t.today?' · '+fmt(t.today)+' m² today':'');
+  var n=pending.length, on=navigator.onLine!==false, el=$('sync');
+  el.textContent=n?(n+' to sync'):(!on?'Offline':(liveOK?'Live':'Connecting')); el.className=(n||!on)?'warn':(liveOK?'ok':'');
+  all('#jump [data-j]').forEach(function(b){ b.setAttribute('aria-pressed',b.getAttribute('data-j')===(state.view||'')?'true':'false'); });
+  $('btnFlat').setAttribute('aria-pressed',state.flat?'true':'false'); $('btnFlat').textContent=state.flat?'3D view':'Flat view';
+  all('[data-layer]').forEach(function(b){ b.setAttribute('aria-pressed',state.layers[b.getAttribute('data-layer')]?'true':'false'); });
+  all('[data-draft]').forEach(function(b){ b.setAttribute('aria-pressed',parseFloat(b.getAttribute('data-draft'))===state.draft?'true':'false'); b.disabled=!isMgr(); });
+  refreshBar();
+  if(openPanel==='summary') renderSummary(t);
+  if(openPanel==='log') renderLog();
+}
+function pill(s){ return '<span class="pill"><i class="dot" style="background:'+STATUS[s].hex+'"></i>'+STATUS[s].label+'</span>'; }
+function renderSummary(t){
+  t=t||compute();
+  $('kPct').textContent=t.pct+'%'; $('kArea').textContent=fmt(t.done)+' of '+fmt(t.total)+' m²';
+  $('kToday').textContent=fmt(t.today)+' m²'; $('kLast').textContent=t.last?'Last update '+fmtTime(t.last):'No updates yet';
+  $('kSigned').textContent=t.signed+' / '+t.count; $('kCells').textContent=t.cleaned+' cells cleaned';
+  $('kNiche').textContent=t.niche+' / '+itemOrder.length;
+  var ord=['Outboard side','Bottom','Inboard side','Top','Wetted faces'], gs=['Starboard pontoon','Port pontoon','Columns'], html='', last='';
+  t.order.sort(function(a,b){ var ra=t.rows[a], rb=t.rows[b]; return ra.group!==rb.group?gs.indexOf(ra.group)-gs.indexOf(rb.group):ord.indexOf(ra.surface)-ord.indexOf(rb.surface); });
+  t.order.forEach(function(k){ var r=t.rows[k], pp=r.area?Math.round(r.done/r.area*100):0;
+    html+='<tr><td class="lv">'+(r.group!==last?r.group:'')+'</td><td>'+r.surface+'</td><td class="n">'+fmt(r.area)+'</td><td class="n">'+fmt(r.done)+'</td><td class="n">'+pp+'%</td><td class="n">'+r.signed+' / '+r.cells+'</td></tr>'; last=r.group; });
+  html+='<tr class="tot"><td>Total</td><td></td><td class="n">'+fmt(t.total)+'</td><td class="n">'+fmt(t.done)+'</td><td class="n">'+t.pct+'%</td><td class="n">'+t.signed+' / '+t.count+'</td></tr>';
+  $('tbSurf').innerHTML=html;
+  var nh=''; itemOrder.forEach(function(id){ var it=items[id]; nh+='<tr><td class="lv">'+(it.type==='thr'?id:'Sea chest '+id.slice(3))+'</td><td>'+esc(it.type==='thr'?it.pos:it.meta)+'</td><td>'+pill(shown(id))+'</td></tr>'; });
+  $('tbNiche').innerHTML=nh;
+  renderForecast(t);
+}
+function entryHtml(u,wait){
+  var ids=u.cell_ids||[], a=areaOf(ids), st=u.status===1?0:u.status, d=new Date(u.recorded_at), btn='';
+  if(!wait&&u.status===2){
+    if(isMgr()&&ids.some(function(c){ return shown(c)===2; })) btn+='<button class="btnD" type="button" data-act="sign">Sign off</button>';
+    if(canEdit()&&ids.some(function(c){ return shown(c)===2||(isMgr()&&shown(c)===3); })) btn+='<button class="btnD" type="button" data-act="undo">Mark not cleaned</button>';
+  }
+  return '<div class="ent s'+st+(wait?' wait':'')+'" data-eid="'+esc(u.id)+'"><div class="eh"><span>'+esc(d.toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'}))+' · '+esc(u.author_name)+'</span><span>'+(wait?'Waiting to sync':pill(st))+'</span></div>'+
+    '<div class="et">'+esc(u.label)+'</div><div class="ks">'+ids.length+(ids.length===1?' item':' items')+(a?' · '+fmt(a)+' m²':'')+'</div>'+((u.fr!=null||u.pdr!=null)?'<div class="ks">'+(u.fr!=null?'FR '+u.fr+' before':'')+(u.fr!=null&&u.pdr!=null?' · ':'')+(u.pdr!=null?'PDR '+u.pdr+' after':'')+'</div>':'')+(u.note?'<div class="en">'+esc(u.note)+'</div>':'')+thumbs(u.photos)+(btn?'<div class="ea">'+btn+'</div>':'')+'</div>';
+}
+function renderLog(){
+  var html='', day='';
+  pending.slice().reverse().forEach(function(op){ html+=entryHtml({id:'p-'+op.uuid,recorded_at:op.at,author_name:me.full_name||'You',label:op.label,cell_ids:op.cells,status:op.status,note:op.note,fr:op.fr,pdr:op.pdr,photos:op.photos},true); });
+  logRows.forEach(function(u){ var dk=new Date(u.recorded_at).toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long'}); if(dk!==day){ day=dk; html+='<div class="day">'+esc(dk)+'</div>'; } html+=entryHtml(u,false); });
+  $('logBody').innerHTML=html||'<p>No cleaning logged yet. Use "Log cleaning" on the model to add the first entry.</p>'; hydrate($('logBody'));
+}
+function loadLog(){
+  if(!canEdit()) return;
+  sb.from('updates').select('id,recorded_at,author_name,label,cell_ids,status,note,fr,pdr,photos').eq('job_id',JOB_ID).order('recorded_at',{ascending:false}).limit(300).then(function(r){
+    if(r.error){ if(!logRows.length) $('logBody').innerHTML='<p>Could not load the log. '+esc(r.error.code?r.error.message:'Check your connection.')+'</p>'; return; }
+    logRows=r.data||[]; if(openPanel==='log') renderLog();
+  });
+}
+function loadUsers(){
+  fn({action:'list',job_id:JOB_ID}).then(function(d){
+    var html='';
+    (d.users||[]).forEach(function(u){
+      var self=u.id===me.id;
+      html+='<div class="ent s3" data-uid="'+esc(u.id)+'"><div class="et uName">'+esc(u.full_name)+'</div><div class="ks">'+esc(u.email)+'</div>'+
+        (self?'<div class="ks">Manager (you)</div>':'<div class="ea"><select class="in uRole" style="width:auto;min-height:44px" aria-label="Role for '+esc(u.full_name)+'">'+['client','crew','manager'].map(function(r){ return '<option value="'+r+'"'+(r===u.role?' selected':'')+'>'+r.charAt(0).toUpperCase()+r.slice(1)+'</option>'; }).join('')+'</select>'+
+        (u.role==='manager'?'':'<label style="display:inline-flex;align-items:center;gap:8px;min-height:44px"><input type="checkbox" class="uJob" style="width:20px;height:20px"'+(u.on_job?' checked':'')+'> On this job</label>')+
+        '<button class="btnD uReset" type="button">Reset password</button><button class="btnD dang uDel" type="button">Remove</button></div>')+'</div>';
+    });
+    $('userList').innerHTML=html||'<p>No users yet.</p>';
+  },function(e){ $('userList').innerHTML='<p>Could not load users. '+esc(e.message)+'</p>'; });
+}
+function showPw(who,pw){ $('pwBox').hidden=false; $('pwText').textContent='Give '+who+' this password to sign in with: '+pw+'  They can change it from Menu, Account. It will not be shown again.'; }
+var PANELS={summary:['dSummary','Progress summary'],log:['dLog','Cleaning log'],users:['dUsers','Users'],ref:['dRef','Vessel reference'],account:['dAccount','Account'],entry:['dEntry','Entry details'],cell:['dCell','Details'],finding:['dFinding','Add a finding'],findings:['dFindings','Findings'],shift:['dShift','Shift and standby'],daily:['dDaily','Daily updates']};
+function openDrawer(name){
+  if((name==='log'||name==='shift'||name==='entry'||name==='finding')&&!canEdit()) return; if(name==='users'&&!isMgr()) return;
+  openPanel=name; $('menu').hidden=true; $('btnMenu').setAttribute('aria-expanded','false');
+  Object.keys(PANELS).forEach(function(k){ $(PANELS[k][0]).hidden=k!==name; });
+  $('dTitle').textContent=PANELS[name][1]; $('drawer').hidden=false; $('shade').hidden=false;
+  if(name==='summary') renderSummary(); if(name==='log'){ renderLog(); loadLog(); } if(name==='users') loadUsers();
+  if(name==='cell') renderCell(); if(name==='findings'){ renderFindings(); loadFindings(); } if(name==='shift'){ renderShift(); loadShifts(); } if(name==='daily'){ renderDailyList(); loadDailies(); if(canEdit()) loadLog(); }
+  $('btnClose').focus();
+}
+function closeDrawer(){ openPanel=null; $('drawer').hidden=true; $('shade').hidden=true; }
+
+/* ================= data layer ================= */
+function rebuildStatus(){ var s={}, a={}, inf={}, k; for(k in serverStatus) s[k]=serverStatus[k]; for(k in serverAt) a[k]=serverAt[k]; for(k in serverInfo) inf[k]=serverInfo[k];
+  pending.forEach(function(op){ op.cells.forEach(function(c){ s[c]=op.status; if(op.status!==3) a[c]=op.at;
+    if(op.status===2) inf[c]={fr:op.fr,pdr:op.pdr,ph:op.photos||[]}; else if(op.status!==3) delete inf[c]; }); });
+  state.status=s; metaAt=a; cellInfo=inf; }
+function repaint(){ if(paintQueued) return; paintQueued=true; requestAnimationFrame(function(){ paintQueued=false; rebuildStatus(); recolor(); refreshUI(); }); }
+function setDraft(d){ state.draft=d; if(renderer){ buildHull(); applyVis(); } Object.keys(state.paint).forEach(function(k){ if(!zones[k]&&!items[k]) delete state.paint[k]; });
+  if(state.sel&&!zones[state.sel]&&!items[state.sel]) state.sel=null; recolor(); updateSelection(); if(state.flat) buildFlat(); refreshMarks(); refreshUI(); }
+function flush(){
+  if(flushing||!pending.length||!me) return;
+  flushing=true;
+  (function next(){
+    if(!pending.length||!me){ flushing=false; refreshUI(); if(openPanel==='log') loadLog(); return; }
+    var op=pending[0];
+    sb.rpc('record_update',{p_job:JOB_ID,p_cells:op.cells,p_status:op.status,p_note:op.note,p_label:op.label,p_uuid:op.uuid,p_recorded_at:op.at,p_fr:op.fr==null?null:op.fr,p_pdr:op.pdr==null?null:op.pdr,p_photos:op.photos||[]}).then(function(r){
+      if(r.error&&!r.error.code){ flushing=false; refreshUI(); return; }
+      if(r.error) toast('Entry not accepted: '+r.error.message);
+      else op.cells.forEach(function(c){ serverStatus[c]=op.status; if(op.status!==3) serverAt[c]=op.at; if(op.status===2) serverInfo[c]={fr:op.fr,pdr:op.pdr,ph:op.photos||[]}; else if(op.status!==3) delete serverInfo[c]; });
+      pending.shift(); ls('hcp_q_'+me.id,pending); rebuildStatus(); recolor(); next();
+    },function(){ flushing=false; refreshUI(); });
+  })();
+}
+function loadStatuses(){
+  return sb.from('cell_status').select('cell_id,status,updated_at,fr,pdr,photos').eq('job_id',JOB_ID).then(function(r){
+    if(r.error) throw r.error;
+    serverStatus={}; serverAt={}; serverInfo={};
+    r.data.forEach(function(x){ serverStatus[x.cell_id]=x.status; serverAt[x.cell_id]=x.updated_at; if(x.status>=2) serverInfo[x.cell_id]={fr:x.fr,pdr:x.pdr,ph:x.photos||[]}; });
+    ls('hcp_cache_'+JOB_ID,{status:serverStatus,at:serverAt,info:serverInfo}); repaint();
+  });
+}
+function subscribe(){
+  if(channel) sb.removeChannel(channel);
+  channel=sb.channel('job-'+JOB_ID)
+    .on('postgres_changes',{event:'*',schema:'public',table:'cell_status',filter:'job_id=eq.'+JOB_ID},function(p){ var x=p.new; if(!x||!x.cell_id) return; serverStatus[x.cell_id]=x.status; serverAt[x.cell_id]=x.updated_at; if(x.status>=2) serverInfo[x.cell_id]={fr:x.fr,pdr:x.pdr,ph:x.photos||[]}; else delete serverInfo[x.cell_id]; repaint(); })
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'jobs',filter:'id=eq.'+JOB_ID},function(p){ if(p.new&&+p.new.draft!==state.draft) setDraft(+p.new.draft); })
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'updates',filter:'job_id=eq.'+JOB_ID},function(){ if(openPanel==='log') loadLog(); })
+    .subscribe(function(st){ var was=liveOK; liveOK=st==='SUBSCRIBED'; if(liveOK&&!was){ loadStatuses().catch(function(){}); flush(); } refreshUI(); });
+}
+function showLogin(msg){ me=null; starting=false; if(channel){ sb.removeChannel(channel); channel=null; } liveOK=false; $('loginMsg').textContent=msg||''; closeDrawer(); $('menu').hidden=true; document.body.className='login'; }
+function enter(profile,jobRow){
+  me=profile; job=jobRow; starting=false;
+  pending=ls('hcp_q_'+me.id)||[];
+  var c=ls('hcp_cache_'+JOB_ID); if(c){ serverStatus=c.status||{}; serverAt=c.at||{}; serverInfo=c.info||{}; }
+  $('meName').textContent=me.full_name||me.email; $('meInfo').textContent=me.email+' · '+{manager:'Manager',crew:'Crew',client:'Client, read only'}[me.role];
+  $('mLog').hidden=!canEdit(); $('mShift').hidden=!canEdit(); $('mUsers').hidden=!isMgr(); $('sTitle').textContent=job.title;
+  state.mode='view'; state.paint={}; state.sel=null;
+  document.body.className='';
+  rebuildStatus(); setDraft(+job.draft); syncControls();
+  resize(); if(!camReady){ camReady=true; jump(null); }
+  loadStatuses().catch(function(){}); subscribe(); flush(); if(canEdit()) loadLog();
+  findings=[]; shifts=[]; dailies=[]; loadFindings(); loadShifts(); loadDailies();
+}
+function startApp(user){
+  if(starting) return; starting=true;
+  var cm=ls('hcp_me_'+user.id), cj=ls('hcp_job_'+JOB_ID);
+  Promise.all([sb.from('profiles').select('id,email,full_name,role').eq('id',user.id).maybeSingle(), sb.from('jobs').select('*').eq('id',JOB_ID).maybeSingle()]).then(function(rs){
+    var p=rs[0], j=rs[1];
+    if(p.error||j.error){ if(cm&&cj){ enter(cm,cj); return; } starting=false; $('loginMsg').textContent='Could not load. Check your connection and try again.'; return; }
+    if(!p.data){ sb.auth.signOut(); showLogin('This account has not been given access yet. Ask Franmarine to add you.'); return; }
+    if(!j.data){ sb.auth.signOut(); showLogin('This account has not been added to job '+JOB_ID+'.'); return; }
+    ls('hcp_me_'+user.id,p.data); ls('hcp_job_'+JOB_ID,j.data); enter(p.data,j.data);
+  },function(){ if(cm&&cj) enter(cm,cj); else { starting=false; $('loginMsg').textContent='Could not load. Check your connection and try again.'; } });
+}
+function fn(body){
+  return sb.functions.invoke('users',{body:body}).then(function(r){
+    if(!r.error) return r.data;
+    var c=r.error.context;
+    if(c&&typeof c.json==='function') return c.json().then(function(j){ return j; },function(){ return {}; }).then(function(j){ throw new Error(j.error||r.error.message); });
+    throw new Error(r.error.message);
+  });
+}
+
+/* ================= wiring ================= */
+function wire(){
+  var jh='<button class="chip" type="button" data-j="">Whole rig</button>';
+  PONTS.forEach(function(p){ jh+='<span class="jl">'+(p.key==='S'?'Starboard':'Port')+'</span>'; [['out','Outboard'],['under','Underside'],['in','Inboard'],['top','Top']].forEach(function(f){ jh+='<button class="chip" type="button" data-j="'+p.key+f[0]+'" data-p="'+p.key+'" data-f="'+f[0]+'">'+f[1]+'</button>'; }); });
+  $('jump').innerHTML=jh;
+  $('jump').addEventListener('click',function(e){ var b=e.target.closest('[data-j]'); if(!b) return; jump(b.getAttribute('data-p'),b.getAttribute('data-f')); });
+  $('key').innerHTML=[0,2,3].map(pill).join('')+'<span class="pill"><i class="dot" style="background:'+DRAFTC.clean+'"></i>Marked, not saved</span>';
+  $('btnFlat').addEventListener('click',function(){ state.flat=!state.flat; $('flat').hidden=!state.flat; if(state.flat) buildFlat(); else resize(); refreshUI(); });
+  $('btnLayers').addEventListener('click',function(){ var p=$('popLayers'); p.hidden=!p.hidden; $('btnLayers').setAttribute('aria-expanded',p.hidden?'false':'true'); });
+  all('[data-layer]').forEach(function(b){ b.addEventListener('click',function(){ var k=b.getAttribute('data-layer'); state.layers[k]=!state.layers[k]; applyVis(); refreshUI(); }); });
+  all('[data-draft]').forEach(function(b){ b.addEventListener('click',function(){ if(!isMgr()) return; var d=parseFloat(b.getAttribute('data-draft')); setDraft(d);
+    sb.rpc('set_draft',{p_job:JOB_ID,p_draft:d}).then(function(r){ if(r.error) toast('Draft not saved: '+r.error.message); }); }); });
+  $('btnLog').addEventListener('click',startLog); $('btnCancel').addEventListener('click',endLog); $('btnSave').addEventListener('click',reviewEntry);
+  all('[data-tool]').forEach(function(b){ b.addEventListener('click',function(){ var t=b.getAttribute('data-tool'); if(t===state.tool) return; state.tool=t; state.paint={}; recolor(); refreshBar(); }); });
+  all('[data-move]').forEach(function(b){ b.addEventListener('click',function(){ state.rotate=b.getAttribute('data-move')==='rotate'; syncControls(); refreshBar(); }); });
+  /* flat view pointer handling */
+  var flat=$('flat'), fdown=false;
+  function fid(e){ var el=document.elementFromPoint(e.clientX,e.clientY); el=el&&el.closest?el.closest('[data-id]'):null; return el&&flat.contains(el)?el.getAttribute('data-id'):null; }
+  flat.addEventListener('pointerdown',function(e){ var id=fid(e); if(!id) return; if(state.mode==='log'){ fdown=true; erasing=!!state.paint[id]; applyPaint(id); e.preventDefault(); } });
+  flat.addEventListener('pointermove',function(e){ if(fdown) applyPaint(fid(e)); });
+  window.addEventListener('pointerup',function(){ fdown=false; }); window.addEventListener('pointercancel',function(){ fdown=false; });
+  flat.addEventListener('click',function(e){ var el=e.target.closest('[data-id]'); if(el&&state.mode==='view') select(el.getAttribute('data-id')); });
+  /* menu, drawer */
+  $('btnMenu').addEventListener('click',function(){ var m=$('menu'); m.hidden=!m.hidden; $('btnMenu').setAttribute('aria-expanded',m.hidden?'false':'true'); });
+  all('[data-open]').forEach(function(b){ b.addEventListener('click',function(){ openDrawer(b.getAttribute('data-open')); }); });
+  $('strip').addEventListener('click',function(){ openDrawer('summary'); });
+  $('btnClose').addEventListener('click',closeDrawer); $('shade').addEventListener('click',closeDrawer);
+  $('logBody').addEventListener('click',function(e){ var b=e.target.closest('[data-act]'); if(!b) return; var eid=b.closest('.ent').getAttribute('data-eid'), u=logRows.filter(function(x){ return String(x.id)===eid; })[0]; if(!u) return;
+    var ids=u.cell_ids||[], act=b.getAttribute('data-act'), cells;
+    if(act==='sign'){ if(!isMgr()) return; cells=ids.filter(function(c){ return shown(c)===2; }); if(cells.length){ pushOp(cells,3,'Signed off: '+u.label,''); toast('Signed off '+cells.length+(cells.length===1?' item.':' items.')); } }
+    if(act==='undo'){ if(b.getAttribute('data-sure')!=='1'){ b.setAttribute('data-sure','1'); b.textContent='Tap again to confirm'; return; }
+      cells=ids.filter(function(c){ return shown(c)===2||(isMgr()&&shown(c)===3); }); if(cells.length){ pushOp(cells,0,'Marked not cleaned: '+u.label,''); toast('Marked not cleaned.'); } }
+  });
+  /* sign in, account, users */
+  $('fLogin').addEventListener('submit',function(e){ e.preventDefault(); $('loginMsg').textContent='';
+    sb.auth.signInWithPassword({email:$('liEmail').value.trim(),password:$('liPass').value}).then(function(r){ if(r.error) $('loginMsg').textContent=/fetch|network/i.test(r.error.message)?'No connection. Try again when you have signal.':'Email or password is not correct.'; else $('liPass').value=''; }); });
+  $('setupLink').addEventListener('click',function(){ $('fSetup').hidden=!$('fSetup').hidden; });
+  $('fSetup').addEventListener('submit',function(e){ e.preventDefault(); $('setupMsg').textContent=''; var em=$('suEmail').value.trim(), pw=$('suPass').value;
+    fn({action:'bootstrap',code:$('suCode').value,full_name:$('suName').value.trim(),email:em,password:pw}).then(function(){ $('fSetup').hidden=true; $('setupLink').hidden=true; return sb.auth.signInWithPassword({email:em,password:pw}); },function(err){ $('setupMsg').textContent=err.message; }); });
+  $('btnOut').addEventListener('click',function(){ if(pending.length) toast(pending.length+' entries are still waiting to sync. They are kept on this device.'); sb.auth.signOut(); });
+  $('btnPass').addEventListener('click',function(){ var p=$('mePass').value; if(p.length<10){ toast('Use 10 or more characters.'); return; }
+    sb.auth.updateUser({password:p}).then(function(r){ toast(r.error?('Password not changed: '+r.error.message):'Password changed.'); if(!r.error) $('mePass').value=''; }); });
+  $('fAdd').addEventListener('submit',function(e){ e.preventDefault(); $('addMsg').textContent=''; $('pwBox').hidden=true; var nm=$('auName').value.trim();
+    fn({action:'create',full_name:nm,email:$('auEmail').value.trim(),role:$('auRole').value,job_id:JOB_ID}).then(function(d){ showPw(nm,d.temp_password); $('fAdd').reset(); loadUsers(); },function(err){ $('addMsg').textContent=err.message; }); });
+  $('userList').addEventListener('change',function(e){ var row=e.target.closest('[data-uid]'); if(!row) return; var id=row.getAttribute('data-uid');
+    var p=e.target.classList.contains('uRole')?fn({action:'set_role',user_id:id,role:e.target.value}):e.target.classList.contains('uJob')?fn({action:'set_member',user_id:id,job_id:JOB_ID,on:e.target.checked}):null;
+    if(p) p.then(function(){ toast('Saved.'); loadUsers(); },function(err){ toast(err.message); loadUsers(); }); });
+  $('userList').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var row=b.closest('[data-uid]'), id=row.getAttribute('data-uid'), nm=row.querySelector('.uName').textContent;
+    if(b.classList.contains('uReset')) fn({action:'reset_password',user_id:id}).then(function(d){ showPw(nm,d.temp_password); $('pwBox').scrollIntoView({block:'center'}); },function(err){ toast(err.message); });
+    if(b.classList.contains('uDel')){ if(b.getAttribute('data-sure')!=='1'){ b.setAttribute('data-sure','1'); b.textContent='Tap again to remove'; return; }
+      fn({action:'delete',user_id:id}).then(function(){ toast(nm+' removed.'); loadUsers(); },function(err){ toast(err.message); }); } });
+}
+
+/* ================= ratings, photos, findings, shifts, forecast, daily update ================= */
+var serverInfo={}, cellInfo={}, findings=[], shifts=[], dailies=[], entryPhotos=[], findPhotos=[], findCell=null, curDaily=null, shiftDay=null;
+var markGroup=renderer?new THREE.Group():null; if(markGroup) scene.add(markGroup);
+var FR=[[0,'Clean, foul-free surface'],[10,'Incipient slime, light red and green'],[20,'Advanced slime, dark green patches'],[30,'Grass or soft growth up to 6 mm high'],[40,'Tubeworms under 6 mm'],[50,'Barnacles under 6 mm'],[60,'Tubeworms and barnacles under 6 mm'],[70,'Tubeworms and barnacles over 6 mm'],[80,'Tubeworms closely packed, barnacles on barnacles'],[90,'Dense tubeworms and barnacles, shells or slime overlay'],[100,'Composite: all forms, soft and hard']];
+var PDR=[[0,'No anti-foul coating applied'],[10,'Anti-foul paint intact'],[20,'AF missing from edges, corners, seams, welds'],[30,'AF missing from flat areas, AC exposed'],[40,'AF missing from intact blisters'],[50,'AF blisters ruptured, AC intact'],[60,'Paint missing to steel, no corrosion'],[70,'Steel exposed at edges and welds, with corrosion'],[80,'Ruptured blisters with corrosion'],[90,'Area corrosion, no paint cover'],[100,'Area corrosion with pitting and scaling']];
+var FKINDS=['Coating damage','Blocked grating','Obstruction, could not clean','Anode condition','Growth not removed','Other'];
+var REASONS=['Weather','Current or sea state','Equipment','Waiting on rig or permit','Other'];
+function rateText(list,v){ if(v==null||v==='') return ''; for(var i=0;i<list.length;i++) if(list[i][0]===+v) return list[i][1]; return ''; }
+function opts(list,pre){ return '<option value="">Not recorded</option>'+list.map(function(r){ return '<option value="'+r[0]+'">'+pre+' '+r[0]+' · '+esc(r[1])+'</option>'; }).join(''); }
+function nameOf(id){ var o=zones[id]||items[id]; return o?o.title:id; }
+function dayKey(t){ var d=new Date(t); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function dayLabel(k){ var p=k.split('-'); return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); }
+function hrs(n){ return (Math.round(n*10)/10).toLocaleString('en-AU')+' h'; }
+function localInput(t){ if(!t) return ''; var d=new Date(t), z=function(n){ return ('0'+n).slice(-2); }; return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'T'+z(d.getHours())+':'+z(d.getMinutes()); }
+
+/* ---------- photos ---------- */
+function shrink(file,max){
+  return new Promise(function(res,rej){
+    var img=new Image(), url=URL.createObjectURL(file);
+    img.onload=function(){ var s=Math.min(1,(max||1100)/Math.max(img.width,img.height)), c=document.createElement('canvas'); c.width=Math.round(img.width*s); c.height=Math.round(img.height*s);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg',0.72)); };
+    img.onerror=function(){ URL.revokeObjectURL(url); rej(new Error('Could not read that image.')); };
+    img.src=url;
+  });
+}
+function storeImage(dataUrl){
+  if(window.HCP_TEST){ var id=window.HCP_TEST.savePhoto(dataUrl); if(window.HCP_TEST.full) toast('This device is out of test storage. Photos will not survive a reload.'); return Promise.resolve(id); }
+  return fetch(dataUrl).then(function(r){ return r.blob(); }).then(function(b){ var path=JOB_ID+'/'+uuid()+'.jpg';
+    return sb.storage.from('photos').upload(path,b,{contentType:'image/jpeg'}).then(function(r){ if(r.error) throw r.error; return path; }); });
+}
+function photoSrc(ref){
+  if(window.HCP_TEST) return Promise.resolve(window.HCP_TEST.photo(ref));
+  return sb.storage.from('photos').createSignedUrl(ref,3600).then(function(r){ return r.data?r.data.signedUrl:''; });
+}
+function thumbs(refs,cls){ return (refs&&refs.length)?'<div class="ph '+(cls||'')+'">'+refs.map(function(r){ return '<img data-ph="'+esc(r)+'" alt="Photo" loading="lazy">'; }).join('')+'</div>':''; }
+function hydrate(root){ all('img[data-ph]').forEach(function(im){ if(root&&!root.contains(im)) return; if(im.getAttribute('src')) return; photoSrc(im.getAttribute('data-ph')).then(function(u){ if(u) im.src=u; }); }); }
+function pickPhotos(input,list,boxId){
+  var files=Array.prototype.slice.call(input.files||[]); input.value='';
+  files.reduce(function(p,f){ return p.then(function(){ return shrink(f).then(storeImage).then(function(ref){ list.push(ref); }); }); },Promise.resolve())
+    .then(function(){ $(boxId).innerHTML=thumbs(list); hydrate($(boxId)); },function(e){ toast(e.message||'Photo not added.'); });
+}
+
+/* ---------- entry review (ratings, photos, note) ---------- */
+function reviewEntry(){
+  var ids=Object.keys(state.paint); if(!ids.length) return;
+  var clean=state.tool==='clean', a=areaOf(ids);
+  entryPhotos=[]; $('ePhotos').innerHTML=''; $('eFr').value=''; $('ePdr').value='';
+  $('eWhat').textContent=describe(ids); $('eSize').textContent=ids.length+(ids.length===1?' item':' items')+(a?' · '+fmt(a)+' m²':'')+(clean?'':' · will be marked not cleaned');
+  $('eRatings').hidden=!clean; $('btnEntrySave').textContent=clean?'Save entry':'Save change';
+  openDrawer('entry');
+}
+function saveEntry(){
+  var ids=Object.keys(state.paint); if(!ids.length||!canEdit()) return;
+  var clean=state.tool==='clean', area=areaOf(ids), fr=$('eFr').value, pdr=$('ePdr').value;
+  pushOp(ids,clean?2:0,(clean?'':'Marked not cleaned: ')+describe(ids),$('note').value.trim(),clean?{fr:fr===''?null:+fr,pdr:pdr===''?null:+pdr,photos:entryPhotos.slice()}:null);
+  toast((clean?'Entry saved: ':'Marked not cleaned: ')+ids.length+(ids.length===1?' item':' items')+(area?', '+fmt(area)+' m²':''));
+  $('note').value=''; closeDrawer(); endLog();
+}
+
+/* ---------- cell details ---------- */
+function renderCell(){
+  var id=state.sel, o=zones[id]||items[id]; if(!o){ $('cellBody').innerHTML='<p>Nothing selected.</p>'; return; }
+  var s=shown(id), inf=cellInfo[id]||{}, html='<div class="et" style="font-size:19px">'+esc(o.title)+'</div><div class="ks">'+(zones[id]?fmt(o.area)+' m²':esc(o.meta||''))+'</div>';
+  html+='<table style="margin:12px 0"><tbody><tr><td class="lv">Status</td><td>'+pill(s)+(s>=2&&metaAt[id]?' · '+esc(fmtTime(metaAt[id])):'')+'</td></tr>';
+  if(s>=2){ html+='<tr><td class="lv">Fouling before</td><td>'+(inf.fr!=null?'FR '+inf.fr+' · '+esc(rateText(FR,inf.fr)):'Not recorded')+'</td></tr><tr><td class="lv">Coating after</td><td>'+(inf.pdr!=null?'PDR '+inf.pdr+' · '+esc(rateText(PDR,inf.pdr)):'Not recorded')+'</td></tr>'; }
+  html+='</tbody></table>';
+  if(s>=2&&inf.ph&&inf.ph.length) html+='<div class="gl">Photos</div>'+thumbs(inf.ph,'big');
+  var fs=findings.filter(function(f){ return f.cell_id===id; });
+  if(fs.length){ html+='<div class="gl" style="margin-top:14px">Findings here</div>'; fs.forEach(function(f){ html+=findHtml(f,true); }); }
+  if(canEdit()) html+='<div class="ea"><button class="btnP" type="button" id="btnAddFind">Add a finding here</button></div>';
+  $('cellBody').innerHTML=html; hydrate($('cellBody'));
+}
+
+/* ---------- findings ---------- */
+function loadFindings(){
+  return sb.from('findings').select('*').eq('job_id',JOB_ID).order('created_at',{ascending:false}).then(function(r){
+    if(r.error) return; findings=r.data||[]; refreshMarks(); if(state.flat) paintFlat();
+    if(openPanel==='findings') renderFindings(); if(openPanel==='cell') renderCell(); refreshBar();
+  });
+}
+function findHtml(f,brief){
+  var html='<div class="ent '+(f.resolved?'s0':'sf')+'" data-fid="'+esc(f.id)+'"><div class="eh"><span>'+esc(fmtTime(f.created_at))+' · '+esc(f.author_name||'')+'</span><span>'+(f.resolved?'Closed':'Open')+(f.shared?' · Shared with client':'')+'</span></div>'+
+    '<div class="et">'+esc(f.kind)+'</div>'+(brief?'':'<div class="ks">'+esc(nameOf(f.cell_id))+'</div>')+(f.note?'<div class="en">'+esc(f.note)+'</div>':'')+thumbs(f.photos);
+  if(!brief){ html+='<div class="ea"><button class="btnD" type="button" data-fa="show">Show on model</button>';
+    if(isMgr()) html+='<button class="btnD" type="button" data-fa="share">'+(f.shared?'Stop sharing':'Share with client')+'</button>';
+    if(canEdit()) html+='<button class="btnD" type="button" data-fa="close">'+(f.resolved?'Reopen':'Close')+'</button>';
+    html+='</div>'; }
+  return html+'</div>';
+}
+function renderFindings(){
+  $('findBody').innerHTML=findings.length?findings.map(function(f){ return findHtml(f,false); }).join(''):'<p>'+(canEdit()?'No findings yet. Tap a cell on the model, open Details and add one.':'No findings have been shared yet.')+'</p>';
+  hydrate($('findBody'));
+}
+function startFinding(){
+  if(!canEdit()||!state.sel) return; findCell=state.sel; findPhotos=[]; $('fPhotos').innerHTML=''; $('fNote').value=''; $('fKind').value=FKINDS[0];
+  $('fWhere').textContent=nameOf(findCell); openDrawer('finding');
+}
+function saveFinding(){
+  if(!findCell) return;
+  sb.from('findings').insert({job_id:JOB_ID,cell_id:findCell,kind:$('fKind').value,note:$('fNote').value.trim(),photos:findPhotos.slice(),shared:false,resolved:false}).then(function(r){
+    if(r.error){ toast('Finding not saved: '+(r.error.code?r.error.message:'no connection')); return; }
+    toast('Finding saved.'); loadFindings().then(function(){ openDrawer('cell'); });
+  });
+}
+var markTex=null;
+function refreshMarks(){
+  if(!markGroup) return; clearGroup(markGroup);
+  if(!markTex){ var c=document.createElement('canvas'); c.width=c.height=96; var x=c.getContext('2d'); x.fillStyle='#fff'; x.beginPath(); x.arc(48,48,46,0,7); x.fill(); x.fillStyle='#C81E1E'; x.beginPath(); x.arc(48,48,40,0,7); x.fill();
+    x.fillStyle='#fff'; x.font='700 64px Arial'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('!',48,52); markTex=new THREE.CanvasTexture(c); markTex.encoding=THREE.sRGBEncoding; }
+  var seen={};
+  findings.forEach(function(f){
+    if(f.resolved||seen[f.cell_id]) return; seen[f.cell_id]=1;
+    var z=zones[f.cell_id], it=items[f.cell_id], pos=null, side=null;
+    if(z&&z.area>0&&z.sx!=null){ pos=new THREE.Vector3(z.sx/z.area,z.sy/z.area,z.sz/z.area); side=z.pont||f.cell_id.charAt(2); }
+    else if(it){ pos=new THREE.Vector3(it.x,it.type==='thr'?-2.3:2.6,it.z); side=it.p.key; }
+    if(!pos) return;
+    var s=new THREE.Sprite(new THREE.SpriteMaterial({map:markTex,depthTest:false,transparent:true})); s.scale.set(2.6,2.6,1); s.position.copy(pos); s.renderOrder=25; s.userData.side=side; markGroup.add(s);
+  });
+  applyVis();
+}
+
+/* ---------- shifts and standby ---------- */
+function loadShifts(){
+  if(!canEdit()) return Promise.resolve();
+  return sb.from('shift_events').select('*').eq('job_id',JOB_ID).order('started_at',{ascending:true}).then(function(r){
+    if(r.error) return; shifts=r.data||[]; if(openPanel==='shift') renderShift(); if(openPanel==='summary') renderSummary(); });
+}
+function dur(e){ var a=new Date(e.started_at), b=e.ended_at?new Date(e.ended_at):new Date(); return Math.max(0,(b-a)/3600000); }
+function shiftTotals(day){
+  var t={shift:0,standby:0,work:0,days:{},byReason:{},rows:[]};
+  shifts.forEach(function(e){ var k=dayKey(e.started_at); if(day&&k!==day) return; var h=dur(e); t.rows.push(e);
+    if(e.kind==='shift'){ t.shift+=h; t.days[k]=1; } else { t.standby+=h; t.byReason[e.reason||'Other']=(t.byReason[e.reason||'Other']||0)+h; } });
+  t.work=Math.max(0,t.shift-t.standby); t.nDays=Object.keys(t.days).length; return t;
+}
+function openOf(kind){ return shifts.filter(function(e){ return e.kind===kind&&!e.ended_at; })[0]||null; }
+function renderShift(){
+  var sh=openOf('shift'), sb2=openOf('standby'), day=shiftDay||dayKey(new Date()), t=shiftTotals(day);
+  $('shNow').innerHTML=(sh?'<b>On shift</b> since '+esc(fmtTime(sh.started_at)):'<b>No shift running</b>')+(sb2?'<br><b>On standby</b> since '+esc(fmtTime(sb2.started_at))+' · '+esc(sb2.reason||''):'');
+  $('btnShift').textContent=sh?'End shift':'Start shift'; $('btnStandby').textContent=sb2?'End standby':'Start standby'; $('sbFields').hidden=!!sb2;
+  $('shDay').value=day;
+  var html='<div class="kpis" style="margin-bottom:12px"><div class="kpi"><div class="gl">On shift</div><div class="kv">'+hrs(t.shift)+'</div></div><div class="kpi"><div class="gl">Standby</div><div class="kv">'+hrs(t.standby)+'</div></div></div>';
+  if(!t.rows.length) html+='<p>Nothing logged for this day.</p>';
+  t.rows.forEach(function(e){
+    html+='<div class="ent '+(e.kind==='shift'?'s3':'wait')+'" data-sid="'+esc(e.id)+'"><div class="eh"><span>'+esc(e.author_name||'')+'</span><span>'+hrs(dur(e))+(e.ended_at?'':' so far')+'</span></div><div class="et">'+(e.kind==='shift'?'Shift':'Standby · '+esc(e.reason||''))+'</div>'+(e.note?'<div class="en">'+esc(e.note)+'</div>':'')+
+      '<div class="ea"><label class="tf">Start<input type="datetime-local" class="in sStart" value="'+localInput(e.started_at)+'"></label><label class="tf">End<input type="datetime-local" class="in sEnd" value="'+localInput(e.ended_at)+'"></label><button class="btnD dang sDel" type="button">Delete</button></div></div>';
+  });
+  $('shBody').innerHTML=html;
+}
+function shiftWrite(q){ q.then(function(r){ if(r.error) toast('Not saved: '+(r.error.code?r.error.message:'no connection')); loadShifts(); }); }
+
+/* ---------- rate and forecast ---------- */
+function forecast(t){
+  t=t||compute(); var s=shiftTotals(null), f={rate:0,work:s.work,days:s.nDays,left:null,finish:null,planned:job&&job.planned_days?+job.planned_days:null};
+  if(s.work>=0.25&&t.done>0){ f.rate=t.done/s.work; var perDay=s.nDays?Math.max(1,s.work/s.nDays):10; f.left=Math.ceil((t.total-t.done)/f.rate/perDay);
+    var d=new Date(); d.setDate(d.getDate()+f.left); f.finish=d; }
+  return f;
+}
+function renderForecast(t){
+  if(!canEdit()){ $('fcSec').hidden=true; return; } $('fcSec').hidden=false;
+  var f=forecast(t), html='';
+  if(!f.rate) html='<p>Log a shift and some cleaning to get a rate and a forecast.</p>';
+  else { html='<div class="kpis"><div class="kpi"><div class="gl">Cleaning rate</div><div class="kv">'+fmt(f.rate)+' m²/h</div><div class="ks">over '+hrs(f.work)+' worked</div></div>'+
+    '<div class="kpi"><div class="gl">Forecast finish</div><div class="kv">'+(f.left===0?'Today':esc(f.finish.toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'})))+'</div><div class="ks">'+f.left+' more working '+(f.left===1?'day':'days')+' at this rate</div></div></div>';
+    if(f.planned) html+='<p style="margin:10px 0 0">'+f.days+' of '+f.planned+' planned days used. '+(f.days+f.left<=f.planned?'On plan.':(f.days+f.left-f.planned)+' '+((f.days+f.left-f.planned)===1?'day':'days')+' over plan at this rate.')+'</p>'; }
+  $('fcBody').innerHTML=html; $('planRow').hidden=!isMgr(); if(isMgr()&&document.activeElement!==$('planDays')) $('planDays').value=f.planned||'';
+}
+
+/* ---------- daily update ---------- */
+function loadDailies(){
+  return sb.from('daily_updates').select('*').eq('job_id',JOB_ID).order('day',{ascending:false}).then(function(r){ if(r.error) return; dailies=r.data||[]; if(openPanel==='daily'&&!curDaily) renderDailyList(); });
+}
+function snapshot(dir){
+  if(!renderer) return Promise.resolve(null);
+  var keep={pos:camera.position.clone(),tgt:controls.target.clone(),iso:state.iso,lab:state.layers.labels,up:state.layers.upper,wa:state.layers.water}, selWas=selGroup.visible;
+  state.iso=null; state.layers.labels=false; state.layers.upper=false; state.layers.water=false; applyVis(); selGroup.visible=false; if(markGroup) markGroup.visible=false;
+  renderer.setSize(900,560,false); camera.aspect=900/560; camera.updateProjectionMatrix(); setCam(dir,[0,10,0],132,1.6); renderer.render(scene,camera);
+  var src=renderer.domElement, w=Math.min(900,src.width), h=Math.round(src.height*w/src.width), c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(src,0,0,w,h);
+  var url=c.toDataURL('image/jpeg',0.8); resize();
+  state.iso=keep.iso; state.layers.labels=keep.lab; state.layers.upper=keep.up; state.layers.water=keep.wa; applyVis(); selGroup.visible=selWas; if(markGroup) markGroup.visible=true; camera.position.copy(keep.pos); controls.target.copy(keep.tgt); controls.update();
+  return storeImage(url);
+}
+function buildDaily(day){
+  var t=compute(), rows=[], dayArea=0, dayCells=0, frs=[], pdrs=[], phs=[], seen={}, nich=[];
+  logRows.slice().reverse().forEach(function(u){
+    if(dayKey(u.recorded_at)!==day||u.status!==2) return;
+    var ids=(u.cell_ids||[]).filter(function(c){ return shown(c)>=2; }); if(!ids.length) return;
+    var fresh=ids.filter(function(c){ if(seen[c]) return false; seen[c]=1; return true; }), a=areaOf(fresh);
+    dayArea+=a; dayCells+=fresh.filter(function(c){ return zones[c]; }).length; fresh.forEach(function(c){ if(items[c]) nich.push(items[c].title); });
+    if(u.fr!=null) frs.push(+u.fr); if(u.pdr!=null) pdrs.push(+u.pdr); (u.photos||[]).forEach(function(p){ if(phs.length<6) phs.push(p); });
+    rows.push({time:u.recorded_at,label:u.label,area:a,fr:u.fr,pdr:u.pdr});
+  });
+  var s=shiftTotals(day), f=forecast(t), sbs=[]; Object.keys(s.byReason).forEach(function(k){ sbs.push({reason:k,hours:s.byReason[k]}); });
+  var fnd=findings.filter(function(x){ return x.shared&&!x.resolved; }).map(function(x){ return {kind:x.kind,where:nameOf(x.cell_id),note:x.note,photos:x.photos||[]}; });
+  var rng=function(a){ if(!a.length) return ''; var lo=Math.min.apply(null,a), hi=Math.max.apply(null,a); return lo===hi?String(lo):lo+' to '+hi; };
+  var txt=rows.length?('The crew cleaned '+fmt(dayArea)+' m² across '+dayCells+' cells, bringing the hull to '+t.pct+'% complete ('+fmt(t.done)+' of '+fmt(t.total)+' m²).'):'No cleaning was recorded today. The hull stands at '+t.pct+'% complete ('+fmt(t.done)+' of '+fmt(t.total)+' m²).';
+  if(frs.length) txt+=' Fouling before cleaning was rated FR '+rng(frs)+'.'; if(pdrs.length) txt+=' Coating condition after cleaning was rated PDR '+rng(pdrs)+'.';
+  if(nich.length) txt+=' Niche areas completed: '+nich.join(', ')+'.';
+  if(s.standby>0.05) txt+=' Standby of '+hrs(s.standby)+' was recorded ('+sbs.map(function(x){ return x.reason.toLowerCase(); }).join(', ')+').';
+  return {day:day,summary:txt,tomorrow:'',stats:{pct:t.pct,done:t.done,total:t.total,dayArea:dayArea,dayCells:dayCells,signed:t.signed,count:t.count,niche:t.niche,nicheTotal:itemOrder.length},
+    rows:rows,shift:{shift:s.shift,standby:s.standby,work:s.work,list:sbs},findings:fnd,forecast:f.rate?{rate:f.rate,left:f.left,finish:f.finish.toISOString(),planned:f.planned,days:f.days}:null,photos:phs,snaps:[]};
+}
+function dailyHtml(c){
+  var h='<div class="du"><div class="duh"><img src="assets/franmarine.png" alt="Franmarine"><div><div class="gl">Daily update</div><div class="dut">'+esc(job?job.title:'')+'</div><div class="ks">'+esc(dayLabel(c.day))+' · '+esc(job?job.id:'')+'</div></div></div>';
+  h+='<div class="kpis"><div class="kpi"><div class="gl">Cleaned today</div><div class="kv">'+fmt(c.stats.dayArea)+' m²</div><div class="ks">'+c.stats.dayCells+' cells</div></div><div class="kpi"><div class="gl">Hull complete</div><div class="kv">'+c.stats.pct+'%</div><div class="ks">'+fmt(c.stats.done)+' of '+fmt(c.stats.total)+' m²</div></div></div>';
+  h+='<h4>Summary</h4><p style="white-space:pre-line">'+esc(c.summary)+'</p>';
+  if(c.snaps&&c.snaps.length) h+='<h4>Progress on the hull</h4>'+thumbs(c.snaps,'snap')+'<div class="ks">Grey not cleaned, blue cleaned, navy signed off.</div>';
+  if(c.rows.length){ h+='<h4>Areas cleaned</h4><div class="tw"><table><thead><tr><th>Time</th><th>Area</th><th class="n">m²</th><th>Fouling before</th><th>Coating after</th></tr></thead><tbody>';
+    c.rows.forEach(function(r){ h+='<tr><td style="white-space:nowrap">'+esc(new Date(r.time).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'}))+'</td><td>'+esc(r.label)+'</td><td class="n">'+fmt(r.area)+'</td><td>'+(r.fr!=null?'FR '+r.fr:'')+'</td><td>'+(r.pdr!=null?'PDR '+r.pdr:'')+'</td></tr>'; });
+    h+='</tbody></table></div>'; }
+  if(c.photos&&c.photos.length) h+='<h4>Photos</h4>'+thumbs(c.photos,'big');
+  h+='<h4>Hours</h4><div class="tw"><table><tbody><tr><td class="lv">On shift</td><td>'+hrs(c.shift.shift)+'</td></tr><tr><td class="lv">Standby</td><td>'+hrs(c.shift.standby)+(c.shift.list.length?' ('+c.shift.list.map(function(x){ return esc(x.reason)+' '+hrs(x.hours); }).join(', ')+')':'')+'</td></tr><tr><td class="lv">Working</td><td>'+hrs(c.shift.work)+'</td></tr></tbody></table></div>';
+  if(c.findings.length){ h+='<h4>Findings</h4>'; c.findings.forEach(function(x){ h+='<div class="ent sf"><div class="et">'+esc(x.kind)+'</div><div class="ks">'+esc(x.where)+'</div>'+(x.note?'<div class="en">'+esc(x.note)+'</div>':'')+thumbs(x.photos)+'</div>'; }); }
+  if(c.forecast&&c.showForecast) h+='<h4>Forecast</h4><p>Cleaning rate to date is '+fmt(c.forecast.rate)+' m² per working hour. At this rate about '+c.forecast.left+' more working '+(c.forecast.left===1?'day is':'days are')+' needed.</p>';
+  if(c.tomorrow) h+='<h4>Plan for tomorrow</h4><p style="white-space:pre-line">'+esc(c.tomorrow)+'</p>';
+  return h+'<div class="duf">Franmarine Underwater Services — Commercial in Confidence</div></div>';
+}
+function renderDailyList(){
+  curDaily=null; $('duEdit').hidden=true; $('duList').hidden=false; $('duNew').hidden=!canEdit(); $('duDay').value=dayKey(new Date());
+  var html=''; dailies.forEach(function(d){ html+='<div class="ent '+(d.status==='sent'?'s3':'wait')+'" data-did="'+esc(d.id)+'"><div class="eh"><span>'+(d.status==='sent'?'Sent '+esc(fmtTime(d.sent_at)):'Draft, not sent')+'</span><span>'+esc(d.author_name||'')+'</span></div><div class="et">'+esc(dayLabel(d.day))+'</div><div class="ks">'+fmt(d.content.stats.dayArea)+' m² cleaned · '+d.content.stats.pct+'% complete</div><div class="ea"><button class="btnD" type="button" data-da="open">Open</button></div></div>'; });
+  $('duItems').innerHTML=html||'<p>'+(canEdit()?'No daily updates yet.':'No daily updates have been sent yet.')+'</p>';
+}
+function openDaily(d){
+  curDaily=d; $('duList').hidden=true; $('duEdit').hidden=false;
+  var draft=d.status!=='sent'&&canEdit();
+  $('duFields').hidden=!draft; $('duSummary').value=d.content.summary||''; $('duTomorrow').value=d.content.tomorrow||''; $('duFc').checked=!!d.content.showForecast; $('duFcRow').hidden=!d.content.forecast;
+  $('btnDuSend').hidden=!(draft&&isMgr()); $('btnDuSave').hidden=!draft; $('btnDuRebuild').hidden=!draft; $('btnDuDelete').hidden=!(draft&&isMgr());
+  $('duState').textContent=d.status==='sent'?'Sent to the client '+fmtTime(d.sent_at):(isMgr()?'Draft. Review it, then approve and send.':'Draft. A manager reviews and sends it.');
+  $('duPreview').innerHTML=dailyHtml(d.content); hydrate($('duPreview'));
+}
+function createDaily(){
+  var day=$('duDay').value||dayKey(new Date()), ex=dailies.filter(function(d){ return d.day===day; })[0];
+  if(ex){ openDaily(ex); return; }
+  var c=buildDaily(day);
+  var views=[[0.5,0.3,1],[-0.5,0.3,-1],[0.45,-0.6,0.9]];
+  views.reduce(function(p,v){ return p.then(function(){ return snapshot(v).then(function(ref){ if(ref) c.snaps.push(ref); }); }); },Promise.resolve()).then(function(){
+    return sb.from('daily_updates').insert({job_id:JOB_ID,day:day,status:'draft',content:c,sent_at:null}); }).then(function(r){
+    if(r.error){ toast('Could not create the update: '+(r.error.code?r.error.message:'no connection')); return; }
+    loadDailies().then(function(){ var d=dailies.filter(function(x){ return x.day===day; })[0]; if(d) openDaily(d); });
+  });
+}
+function saveDaily(extra,msg){
+  if(!curDaily) return; var c=Object.assign({},curDaily.content,{summary:$('duSummary').value.trim(),tomorrow:$('duTomorrow').value.trim(),showForecast:$('duFc').checked}), patch=Object.assign({content:c},extra||{}), id=curDaily.id;
+  sb.from('daily_updates').update(patch).eq('id',id).then(function(r){
+    if(r.error){ toast('Not saved: '+(r.error.code?r.error.message:'no connection')); return; }
+    toast(msg||'Draft saved.'); loadDailies().then(function(){ var d=dailies.filter(function(x){ return x.id===id; })[0]; if(d) openDaily(d); }); });
+}
+
+/* ---------- wiring for the above ---------- */
+function wire2(){
+  $('eFr').innerHTML=opts(FR,'FR'); $('ePdr').innerHTML=opts(PDR,'PDR');
+  $('fKind').innerHTML=FKINDS.map(function(k){ return '<option>'+esc(k)+'</option>'; }).join('');
+  $('sbReason').innerHTML=REASONS.map(function(k){ return '<option>'+esc(k)+'</option>'; }).join('');
+  $('ePick').addEventListener('change',function(){ pickPhotos(this,entryPhotos,'ePhotos'); });
+  $('fPick').addEventListener('change',function(){ pickPhotos(this,findPhotos,'fPhotos'); });
+  $('btnEntrySave').addEventListener('click',saveEntry);
+  $('btnDetail').addEventListener('click',function(){ openDrawer('cell'); });
+  $('cellBody').addEventListener('click',function(e){ if(e.target.id==='btnAddFind') startFinding(); });
+  $('btnFindSave').addEventListener('click',saveFinding);
+  $('findBody').addEventListener('click',function(e){ var b=e.target.closest('[data-fa]'); if(!b) return; var id=b.closest('[data-fid]').getAttribute('data-fid'), f=findings.filter(function(x){ return String(x.id)===id; })[0]; if(!f) return;
+    var a=b.getAttribute('data-fa');
+    if(a==='show'){ closeDrawer(); var z=zones[f.cell_id], it=items[f.cell_id], side=z?(z.pont||f.cell_id.charAt(2)):(it?it.p.key:null);
+      if(side){ var face=z&&z.kind==='cell'?{'Outboard side':'out','Bottom':'under','Inboard side':'in','Top':'top'}[z.surface]:(it&&it.type==='thr'?'under':'in'); jump(side,face||'out'); } select(f.cell_id); return; }
+    var patch=a==='share'?{shared:!f.shared}:{resolved:!f.resolved};
+    sb.from('findings').update(patch).eq('id',f.id).then(function(r){ if(r.error) toast('Not saved.'); loadFindings(); });
+  });
+  /* shifts */
+  $('btnShift').addEventListener('click',function(){ var o=openOf('shift');
+    if(o){ var sbo=openOf('standby'), now=new Date().toISOString(); if(sbo) sb.from('shift_events').update({ended_at:now}).eq('id',sbo.id).then(function(){}); shiftWrite(sb.from('shift_events').update({ended_at:now}).eq('id',o.id)); }
+    else shiftWrite(sb.from('shift_events').insert({job_id:JOB_ID,kind:'shift',reason:'',note:'',started_at:new Date().toISOString(),ended_at:null})); });
+  $('btnStandby').addEventListener('click',function(){ var o=openOf('standby');
+    if(o) shiftWrite(sb.from('shift_events').update({ended_at:new Date().toISOString()}).eq('id',o.id));
+    else { shiftWrite(sb.from('shift_events').insert({job_id:JOB_ID,kind:'standby',reason:$('sbReason').value,note:$('sbNote').value.trim(),started_at:new Date().toISOString(),ended_at:null})); $('sbNote').value=''; } });
+  $('shDay').addEventListener('change',function(){ shiftDay=this.value||null; renderShift(); });
+  $('shBody').addEventListener('change',function(e){ var row=e.target.closest('[data-sid]'); if(!row) return; var id=row.getAttribute('data-sid'), st=row.querySelector('.sStart').value, en=row.querySelector('.sEnd').value;
+    if(!st){ toast('A start time is needed.'); renderShift(); return; } if(en&&new Date(en)<new Date(st)){ toast('End is before start.'); renderShift(); return; }
+    shiftWrite(sb.from('shift_events').update({started_at:new Date(st).toISOString(),ended_at:en?new Date(en).toISOString():null}).eq('id',id)); });
+  $('shBody').addEventListener('click',function(e){ var b=e.target.closest('.sDel'); if(!b) return; if(b.getAttribute('data-sure')!=='1'){ b.setAttribute('data-sure','1'); b.textContent='Tap again to delete'; return; }
+    shiftWrite(sb.from('shift_events')['delete']().eq('id',b.closest('[data-sid]').getAttribute('data-sid'))); });
+  $('btnPlan').addEventListener('click',function(){ var v=parseInt($('planDays').value,10); if(!(v>0)){ toast('Enter the planned number of days.'); return; }
+    sb.rpc('set_plan',{p_job:JOB_ID,p_days:v}).then(function(r){ if(r.error){ toast('Not saved: '+r.error.message); return; } job.planned_days=v; toast('Planned days saved.'); renderSummary(); }); });
+  /* daily updates */
+  $('btnDuNew').addEventListener('click',createDaily);
+  $('duItems').addEventListener('click',function(e){ var b=e.target.closest('[data-da]'); if(!b) return; var id=b.closest('[data-did]').getAttribute('data-did'), d=dailies.filter(function(x){ return String(x.id)===id; })[0]; if(d) openDaily(d); });
+  $('btnDuBack').addEventListener('click',renderDailyList);
+  $('btnDuSave').addEventListener('click',function(){ saveDaily(null,null); });
+  $('btnDuRebuild').addEventListener('click',function(){ if(!curDaily) return; var keep=curDaily.content, c=buildDaily(curDaily.day); c.snaps=keep.snaps||[]; c.tomorrow=$('duTomorrow').value.trim(); c.showForecast=$('duFc').checked; $('duSummary').value=c.summary; curDaily.content=c; saveDaily(null,'Rebuilt from the log.'); });
+  $('btnDuSend').addEventListener('click',function(){ if(!isMgr()) return; if(this.getAttribute('data-sure')!=='1'){ this.setAttribute('data-sure','1'); this.textContent='Tap again to send to the client'; return; }
+    this.removeAttribute('data-sure'); this.textContent='Approve and send';
+    saveDaily({status:'sent',sent_at:new Date().toISOString()},window.HCP_TEST?'Marked as sent. In the live app this emails the client.':'Sent to the client.'); });
+  $('btnDuDelete').addEventListener('click',function(){ if(!curDaily) return; if(this.getAttribute('data-sure')!=='1'){ this.setAttribute('data-sure','1'); this.textContent='Tap again to delete'; return; }
+    this.removeAttribute('data-sure'); this.textContent='Delete draft'; sb.from('daily_updates')['delete']().eq('id',curDaily.id).then(function(){ loadDailies().then(renderDailyList); }); });
+}
+
+/* ================= 3D interaction ================= */
+if(renderer){
+  setCam=function(dir,target,width,minAsp){
+    var v=new THREE.Vector3().fromArray(dir).normalize(), asp=camera.aspect||1, half=Math.tan(16*Math.PI/180);
+    var dist=Math.max(width/2/(half*asp), width/2/(half*minAsp))*1.08;
+    controls.target.fromArray(target); camera.position.copy(v.multiplyScalar(dist)).add(controls.target); controls.update();
+  };
+  resize=function(){ var w=view.clientWidth, h=view.clientHeight; if(!w||!h) return; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); };
+  var ray=new THREE.Raycaster(), down=null, painting=false, ptrs=0, cv=renderer.domElement;
+  var pick=function(e){
+    var r=cv.getBoundingClientRect(), m=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
+    ray.setFromCamera(m,camera);
+    var objs=hullMeshes.concat(itemGroup.children).filter(function(o){ return o.visible; }), hits=ray.intersectObjects(objs,true);
+    if(!hits.length) return null;
+    var h=hits[0], o=h.object;
+    if(o.userData.item) return o.userData.item;
+    if(o.userData.faceZone){ var z=o.userData.faceZone[h.faceIndex]; return z&&zones[z]?z:null; }
+    return null;
+  };
+  cv.addEventListener('pointerdown',function(e){
+    ptrs++; down={x:e.clientX,y:e.clientY}; $('popLayers').hidden=true; $('menu').hidden=true;
+    if(ptrs>1){ painting=false; return; }
+    if(state.mode==='log'&&!state.rotate&&e.button===0){ var id=pick(e); painting=true; erasing=!!(id&&state.paint[id]); applyPaint(id); }
+  });
+  cv.addEventListener('pointermove',function(e){ if(painting&&ptrs===1) applyPaint(pick(e)); });
+  var up=function(e){
+    ptrs=Math.max(0,ptrs-1);
+    var wasPainting=painting; painting=false;
+    if(!down||wasPainting||e.type==='pointercancel'||e.target!==cv) { down=null; return; }
+    var moved=Math.abs(e.clientX-down.x)+Math.abs(e.clientY-down.y); down=null;
+    if(moved>8||state.mode!=='view') return;
+    var id=pick(e); if(id) select(id);
+  };
+  window.addEventListener('pointerup',up); window.addEventListener('pointercancel',up);
+  buildStatic(); itemOrder.forEach(function(id){ if(items[id].type==='thr') buildThruster(items[id]); else buildSeaChest(items[id]); });
+  buildHull();
+  if(window.ResizeObserver) new ResizeObserver(function(){ resize(); }).observe(view); else window.addEventListener('resize',function(){ resize(); });
+  (function loop(){ requestAnimationFrame(loop); if(!me||state.flat) return; controls.update(); renderer.render(scene,camera); })();
+}
+
+function boot(){
+  sb.auth.onAuthStateChange(function(ev,session){ setTimeout(function(){
+    if(session&&session.user){ if(!me) startApp(session.user); } else showLogin($('loginMsg').textContent);
+  },0); });
+  fn({action:'setup_status'}).then(function(d){ if(d&&d.needs_setup) $('setupLink').hidden=false; },function(){});
+  window.addEventListener('online',function(){ flush(); refreshUI(); });
+  window.addEventListener('offline',function(){ refreshUI(); });
+  setInterval(function(){ if(me) flush(); },20000);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden&&me){ loadStatuses().catch(function(){}); flush(); } });
+  if(window.HCP_TEST){
+    $('testBar').hidden=false; $('testLogin').hidden=false; $('fLogin').hidden=true;
+    all('[data-test]').forEach(function(b){ b.addEventListener('click',function(){ sb.auth.signInWithPassword({email:b.getAttribute('data-test'),password:'test'}); }); });
+    $('btnTestReset').addEventListener('click',function(){ window.HCP_TEST.reset(); toast('Test data cleared.'); });
+  } else if('serviceWorker' in navigator&&location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(function(){});
+}
+wire(); wire2();
+recolor(); applyVis(); refreshUI(); boot();
+window.__s9={state:state,getZones:function(){ return zones; },select:select,jump:jump,paint:function(id){ erasing=false; applyPaint(id); }};
+
+})();
+</script>
+</body>
+</html>
