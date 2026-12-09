@@ -9,6 +9,9 @@ Franmarine hull cleaning progress app. Crew log cleaning on a 3D hull model, the
 - `sw.js` — offline cache. Bump `VERSION` whenever app files change
 - `tools/test-backend/supabase.js` — stand-in backend for trying the app without Supabase. Copy it over `vendor/supabase.js` in a scratch copy only; never deploy it
 
+## Help
+- A "How to use" guide by role sits in the menu, with a short tour on first sign-in
+
 ## Backend
 Supabase project "Hull Clean Progress" (`nrobfopjgjkjnpkqslle`, ap-southeast-2).
 - Tables: `profiles`, `jobs`, `job_members`, `cell_status`, `updates`, `findings`, `shift_events`, `daily_updates`
@@ -19,5 +22,4 @@ Supabase project "Hull Clean Progress" (`nrobfopjgjkjnpkqslle`, ap-southeast-2).
 
 ## Not built yet
 - Emailing the daily update when a manager approves it
-- A "How to use" guide by role sits in the menu, with a short tour on first sign-in
 - Offline queueing for findings, shift entries and photos (cleaning entries already queue)
