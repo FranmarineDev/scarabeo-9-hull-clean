@@ -17,9 +17,9 @@ Supabase project "Hull Clean Progress" (`nrobfopjgjkjnpkqslle`, ap-southeast-2).
 - Tables: `profiles`, `jobs`, `job_members`, `cell_status`, `updates`, `findings`, `shift_events`, `daily_updates`
 - Functions: `record_update()`, `set_draft()`, `set_plan()`
 - Edge function `users`: first-time setup and user administration
+- Edge function `send-daily-update` (source in `supabase/functions/`): emails an approved daily update to the client users on the job, copying the manager. Office 365 SMTP; needs the secrets `SMTP_USER` and `SMTP_PASS` (optional `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, `APP_URL`)
 - Storage bucket `photos` (private), one folder per job
 - Roles: manager, crew, client. Clients are read-only, enforced by row-level security
 
 ## Not built yet
-- Emailing the daily update when a manager approves it
 - Offline queueing for findings, shift entries and photos (cleaning entries already queue)

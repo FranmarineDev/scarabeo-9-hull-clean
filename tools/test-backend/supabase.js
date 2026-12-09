@@ -119,7 +119,15 @@
     },
     channel:function(){ var ch={ on:function(ev,f,cb){ if(subs[f.table]) subs[f.table].push(cb); return ch; }, subscribe:function(cb){ setTimeout(function(){ cb&&cb('SUBSCRIBED'); },80); return ch; } }; return ch; },
     removeChannel:function(){ subs={cell_status:[],jobs:[],updates:[]}; },
-    functions:{ invoke:function(n,o){ return fnUsers((o&&o.body)||{}); } }
+    functions:{ invoke:function(n,o){ var b=(o&&o.body)||{};
+      if(n==='send-daily-update'){ var d=load(), u=me(), row=d.daily_updates.filter(function(x){ return x.id===b.id; })[0];
+        if(!u||u.role!=='manager') return err('Managers only.');
+        if(!row||row.status!=='sent') return err('Approve the update before emailing it.');
+        if(row.emailed_at) return ok({ok:true,already:true,to:row.emailed_to});
+        var to=d.users.filter(function(x){ return x.role==='client'&&x.on_job; }).map(function(x){ return x.email; });
+        if(!to.length){ row.email_error='No client users are on this job yet.'; save(); return err(row.email_error); }
+        row.emailed_at=new Date().toISOString(); row.emailed_to=to; row.email_error=null; save(); return ok({ok:true,to:to}); }
+      return fnUsers(b); } }
   };
   window.supabase={ createClient:function(){ return client; } };
   window.HCP_TEST={

@@ -353,6 +353,7 @@ input[type=file]{width:100%;padding:10px 0;font-size:15px}
 <div id="duEdit" hidden>
 <div class="ea" style="margin:0 0 10px"><button class="btnD" id="btnDuBack" type="button">All updates</button></div>
 <div class="call" id="duState"></div>
+<div class="ea" id="duMailRow" style="margin:0 0 14px" hidden><button class="btnP" id="btnDuMail" type="button">Send the email</button></div>
 <div id="duFields">
 <label class="fld"><span>Summary (edit as needed)</span><textarea class="in" id="duSummary" rows="5" style="padding:10px 12px;min-height:120px"></textarea></label>
 <label class="fld"><span>Plan for tomorrow</span><textarea class="in" id="duTomorrow" rows="3" style="padding:10px 12px;min-height:80px"></textarea></label>
@@ -977,8 +978,8 @@ function startApp(user){
     ls('hcp_me_'+user.id,p.data); ls('hcp_job_'+JOB_ID,j.data); enter(p.data,j.data);
   },function(){ if(cm&&cj) enter(cm,cj); else { starting=false; $('loginMsg').textContent='Could not load. Check your connection and try again.'; } });
 }
-function fn(body){
-  return sb.functions.invoke('users',{body:body}).then(function(r){
+function fn(body,name){
+  return sb.functions.invoke(name||'users',{body:body}).then(function(r){
     if(!r.error) return r.data;
     var c=r.error.context;
     if(c&&typeof c.json==='function') return c.json().then(function(j){ return j; },function(){ return {}; }).then(function(j){ throw new Error(j.error||r.error.message); });
@@ -1257,7 +1258,7 @@ function dailyHtml(c){
 }
 function renderDailyList(){
   curDaily=null; $('duEdit').hidden=true; $('duList').hidden=false; $('duNew').hidden=!canEdit(); $('duDay').value=dayKey(new Date());
-  var html=''; dailies.forEach(function(d){ html+='<div class="ent '+(d.status==='sent'?'s3':'wait')+'" data-did="'+esc(d.id)+'"><div class="eh"><span>'+(d.status==='sent'?'Sent '+esc(fmtTime(d.sent_at)):'Draft, not sent')+'</span><span>'+esc(d.author_name||'')+'</span></div><div class="et">'+esc(dayLabel(d.day))+'</div><div class="ks">'+fmt(d.content.stats.dayArea)+' m² cleaned · '+d.content.stats.pct+'% complete</div><div class="ea"><button class="btnD" type="button" data-da="open">Open</button></div></div>'; });
+  var html=''; dailies.forEach(function(d){ html+='<div class="ent '+(d.status==='sent'?'s3':'wait')+'" data-did="'+esc(d.id)+'"><div class="eh"><span>'+(d.status==='sent'?'Approved '+esc(fmtTime(d.sent_at))+(canEdit()&&!d.emailed_at?', not emailed':''):'Draft, not sent')+'</span><span>'+esc(d.author_name||'')+'</span></div><div class="et">'+esc(dayLabel(d.day))+'</div><div class="ks">'+fmt(d.content.stats.dayArea)+' m² cleaned · '+d.content.stats.pct+'% complete</div><div class="ea"><button class="btnD" type="button" data-da="open">Open</button></div></div>'; });
   $('duItems').innerHTML=html||'<p>'+(canEdit()?'No daily updates yet.':'No daily updates have been sent yet.')+'</p>';
 }
 function openDaily(d){
@@ -1265,8 +1266,21 @@ function openDaily(d){
   var draft=d.status!=='sent'&&canEdit();
   $('duFields').hidden=!draft; $('duSummary').value=d.content.summary||''; $('duTomorrow').value=d.content.tomorrow||''; $('duFc').checked=!!d.content.showForecast; $('duFcRow').hidden=!d.content.forecast;
   $('btnDuSend').hidden=!(draft&&isMgr()); $('btnDuSave').hidden=!draft; $('btnDuRebuild').hidden=!draft; $('btnDuDelete').hidden=!(draft&&isMgr());
-  $('duState').textContent=d.status==='sent'?'Sent to the client '+fmtTime(d.sent_at):(isMgr()?'Draft. Review it, then approve and send.':'Draft. A manager reviews and sends it.');
+  $('duState').textContent=d.status!=='sent'?(isMgr()?'Draft. Review it, then approve and send.':'Draft. A manager reviews and sends it.'):mailState(d);
+  $('duMailRow').hidden=!(d.status==='sent'&&!d.emailed_at&&isMgr());
   $('duPreview').innerHTML=dailyHtml(d.content); hydrate($('duPreview'));
+}
+function mailState(d){
+  var s='Approved '+fmtTime(d.sent_at)+'.';
+  if(!canEdit()) return s;
+  if(d.emailed_at) return s+' Emailed '+fmtTime(d.emailed_at)+' to '+(d.emailed_to||[]).join(', ')+'.';
+  return s+' Not emailed yet.'+(d.email_error?' '+d.email_error:'');
+}
+function mailDaily(id){
+  var b=$('btnDuMail'); b.disabled=true; b.textContent='Sending';
+  var done=function(msg){ b.disabled=false; b.textContent='Send the email'; toast(msg); return loadDailies().then(function(){ var d=dailies.filter(function(x){ return x.id===id; })[0]; if(d&&curDaily&&curDaily.id===id) openDaily(d); }); };
+  return fn({id:id},'send-daily-update').then(function(r){ return done(r.already?'This update has already been emailed.':'Emailed to '+(r.to||[]).join(', ')+'.'); },
+    function(e){ return done('Approved, but not emailed. '+(e.message||'No connection.')); });
 }
 function createDaily(){
   var day=$('duDay').value||dayKey(new Date()), ex=dailies.filter(function(d){ return d.day===day; })[0];
@@ -1346,7 +1360,7 @@ function renderHelp(){
       'Open Menu, <b>Daily updates</b>, choose the day and tap <b>Build</b>.',
       'The app drafts it from that day\'s cleaning entries, hours, shared findings and pictures of the model.',
       'Edit the summary and the plan for tomorrow. Tick the box if you want the client to see the rate and forecast.',
-      'Tap <b>Save draft</b> to come back to it, or <b>Approve and send</b> when it is right.'])+'<p>Crew can build and edit a draft. Only a manager can approve it. Once approved it is locked and the client can read it in the app. It is not emailed yet.</p>');
+      'Tap <b>Save draft</b> to come back to it, or <b>Approve and send</b> when it is right.'])+'<p>Crew can build and edit a draft. Only a manager can approve it. Once approved it is locked, the client can read it in the app, and it is emailed to every client user on the job from the Franmarine no-reply address, with you copied. If the email fails, the update shows <b>Send the email</b> so you can try again.</p>');
     h+=hsec('Users',hol([
       'Open Menu, <b>Users</b>, and add the person with their role: manager, crew or client.',
       'The app shows a password once. Pass it on; they can change it from Menu, <b>Account</b>.',
@@ -1431,7 +1445,14 @@ function wire2(){
   $('btnDuRebuild').addEventListener('click',function(){ if(!curDaily) return; var keep=curDaily.content, c=buildDaily(curDaily.day); c.snaps=keep.snaps||[]; c.tomorrow=$('duTomorrow').value.trim(); c.showForecast=$('duFc').checked; $('duSummary').value=c.summary; curDaily.content=c; saveDaily(null,'Rebuilt from the log.'); });
   $('btnDuSend').addEventListener('click',function(){ if(!isMgr()) return; if(this.getAttribute('data-sure')!=='1'){ this.setAttribute('data-sure','1'); this.textContent='Tap again to send to the client'; return; }
     this.removeAttribute('data-sure'); this.textContent='Approve and send';
-    saveDaily({status:'sent',sent_at:new Date().toISOString()},window.HCP_TEST?'Marked as sent. In the live app this emails the client.':'Approved. The client can now see it in the app.'); });
+    var id=curDaily&&curDaily.id; if(!id) return;
+    var c=Object.assign({},curDaily.content,{summary:$('duSummary').value.trim(),tomorrow:$('duTomorrow').value.trim(),showForecast:$('duFc').checked});
+    sb.from('daily_updates').update({content:c,status:'sent',sent_at:new Date().toISOString()}).eq('id',id).then(function(r){
+      if(r.error){ toast('Not approved: '+(r.error.code?r.error.message:'no connection')); return; }
+      toast('Approved. Sending the email.');
+      loadDailies().then(function(){ var d=dailies.filter(function(x){ return x.id===id; })[0]; if(d) openDaily(d); return mailDaily(id); });
+    }); });
+  $('btnDuMail').addEventListener('click',function(){ if(isMgr()&&curDaily) mailDaily(curDaily.id); });
   $('btnDuDelete').addEventListener('click',function(){ if(!curDaily) return; if(this.getAttribute('data-sure')!=='1'){ this.setAttribute('data-sure','1'); this.textContent='Tap again to delete'; return; }
     this.removeAttribute('data-sure'); this.textContent='Delete draft'; sb.from('daily_updates')['delete']().eq('id',curDaily.id).then(function(){ loadDailies().then(renderDailyList); }); });
 }
