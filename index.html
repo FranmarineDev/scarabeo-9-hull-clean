@@ -374,6 +374,10 @@ input[type=file]{width:100%;padding:10px 0;font-size:15px}
 <div class="shT" style="margin-top:0"><label class="tf">From<input type="time" class="in" id="sbFrom"></label><label class="tf">To<input type="time" class="in" id="sbTo"></label></div>
 <label class="fld" style="margin-top:12px"><span>Note</span><input class="in" id="sbNote" maxlength="300"></label>
 <button class="btnD" id="btnStandby" type="button" style="width:100%">Add standby</button></div>
+<div class="dsec"><h2>CLIIN consumables used</h2>
+<label class="fld"><span id="cnLbl">Consumables used this day</span><textarea class="in" id="cnText" rows="3" maxlength="2000" placeholder="For example: 2 brush sets, 1 filter bag, 1 track belt" style="padding:10px 12px;min-height:88px"></textarea></label>
+<button class="btnD" id="btnCn" type="button" style="width:100%">Save consumables note</button>
+<div class="ks" id="cnBy" style="margin-top:6px"></div></div>
 <div class="dsec"><h2>Day log</h2><div id="shBody"></div></div>
 </div>
 <div id="dDaily" hidden>
@@ -389,6 +393,7 @@ input[type=file]{width:100%;padding:10px 0;font-size:15px}
 <label class="fld"><span>Summary (edit as needed)</span><textarea class="in" id="duSummary" rows="5" style="padding:10px 12px;min-height:120px"></textarea></label>
 <label class="fld"><span>Plan for tomorrow</span><textarea class="in" id="duTomorrow" rows="3" style="padding:10px 12px;min-height:80px"></textarea></label>
 <label id="duFcRow" style="display:flex;align-items:center;gap:10px;min-height:44px;margin-bottom:8px"><input type="checkbox" id="duFc" style="width:20px;height:20px"> Include the rate and forecast in what the client sees</label>
+<div id="duCnRow"><label style="display:flex;align-items:center;gap:10px;min-height:44px;margin-bottom:4px"><input type="checkbox" id="duCn" style="width:20px;height:20px"> Include the CLIIN consumables note in what the client sees</label><div class="ks" id="duCnText" style="margin:0 0 10px 30px;white-space:pre-line"></div></div>
 <div class="ea" style="margin-bottom:16px"><button class="btnD" id="btnDuSave" type="button">Save draft</button><button class="btnD" id="btnDuRebuild" type="button">Rebuild from log</button><button class="btnD dang" id="btnDuDelete" type="button">Delete draft</button><button class="btnP" id="btnDuSend" type="button">Approve and send</button></div>
 </div>
 <div id="duPreview"></div>
@@ -951,7 +956,7 @@ function openDrawer(name){
   Object.keys(PANELS).forEach(function(k){ $(PANELS[k][0]).hidden=k!==name; });
   $('dTitle').textContent=PANELS[name][1]; $('drawer').hidden=false; $('shade').hidden=false;
   if(name==='summary') renderSummary(); if(name==='log'){ renderLog(); loadLog(); } if(name==='users') loadUsers();
-  if(name==='help') renderHelp(); if(name==='account'){ $('clrSec').hidden=!isMgr(); $('clrBox').hidden=true; $('btnClr').hidden=false; $('clrText').value=''; $('clrMsg').textContent=''; $('clrLbl').textContent='Type '+JOB_ID+' to confirm'; } if(name==='cell') renderCell(); if(name==='findings'){ renderFindings(); loadFindings(); } if(name==='shift'){ renderShift(); loadShifts(); } if(name==='daily'){ renderDailyList(); loadDailies(); if(canEdit()) loadLog(); }
+  if(name==='help') renderHelp(); if(name==='account'){ $('clrSec').hidden=!isMgr(); $('clrBox').hidden=true; $('btnClr').hidden=false; $('clrText').value=''; $('clrMsg').textContent=''; $('clrLbl').textContent='Type '+JOB_ID+' to confirm'; } if(name==='cell') renderCell(); if(name==='findings'){ renderFindings(); loadFindings(); } if(name==='shift'){ renderShift(); loadShifts(); loadNotes(); } if(name==='daily'){ renderDailyList(); loadDailies(); if(canEdit()) loadLog(); }
   $('btnClose').focus();
 }
 function closeDrawer(){ openPanel=null; $('drawer').hidden=true; $('shade').hidden=true; }
@@ -1006,7 +1011,7 @@ function enter(profile,jobRow){
   rebuildStatus(); setDraft(+job.draft); syncControls();
   resize(); if(!camReady){ camReady=true; jump(null); }
   loadStatuses().catch(function(){}); subscribe(); flush(); if(canEdit()) loadLog();
-  findings=[]; shifts=[]; dailies=[]; loadFindings(); loadShifts(); loadDailies();
+  findings=[]; shifts=[]; dailies=[]; dayNotes=[]; loadFindings(); loadShifts(); loadDailies(); loadNotes();
   if(!ls('hcp_intro_'+me.id)) setTimeout(function(){ startIntro(); },600);
 }
 function startApp(user){
@@ -1102,7 +1107,7 @@ function wire(){
 }
 
 /* ================= ratings, photos, findings, shifts, forecast, daily update ================= */
-var serverInfo={}, cellInfo={}, findings=[], shifts=[], dailies=[], entryPhotos=[], findPhotos=[], findCell=null, curDaily=null, shiftDay=null;
+var serverInfo={}, cellInfo={}, findings=[], shifts=[], dailies=[], dayNotes=[], cnShown=null, entryPhotos=[], findPhotos=[], findCell=null, curDaily=null, shiftDay=null;
 var markGroup=renderer?new THREE.Group():null; if(markGroup) scene.add(markGroup);
 var FR=[[0,'Clean, foul-free surface'],[10,'Incipient slime, light red and green'],[20,'Advanced slime, dark green patches'],[30,'Grass or soft growth up to 6 mm high'],[40,'Tubeworms under 6 mm'],[50,'Barnacles under 6 mm'],[60,'Tubeworms and barnacles under 6 mm'],[70,'Tubeworms and barnacles over 6 mm'],[80,'Tubeworms closely packed, barnacles on barnacles'],[90,'Dense tubeworms and barnacles, shells or slime overlay'],[100,'Composite: all forms, soft and hard']];
 var PDR=[[0,'No anti-foul coating applied'],[10,'Anti-foul paint intact'],[20,'AF missing from edges, corners, seams, welds'],[30,'AF missing from flat areas, AC exposed'],[40,'AF missing from intact blisters'],[50,'AF blisters ruptured, AC intact'],[60,'Paint missing to steel, no corrosion'],[70,'Steel exposed at edges and welds, with corrosion'],[80,'Ruptured blisters with corrosion'],[90,'Area corrosion, no paint cover'],[100,'Area corrosion with pitting and scaling']];
@@ -1236,6 +1241,22 @@ function shiftTotals(day){
   t.work=Math.max(0,t.shift-t.standby); t.nDays=Object.keys(t.days).length; return t;
 }
 function openOf(kind){ return shifts.filter(function(e){ return e.kind===kind&&!e.ended_at; })[0]||null; }
+function loadNotes(){
+  if(!canEdit()) return Promise.resolve();
+  return sb.from('day_notes').select('*').eq('job_id',JOB_ID).then(function(r){ if(r.error) return; dayNotes=r.data||[]; if(openPanel==='shift') renderNote(); });
+}
+function noteOf(day){ return dayNotes.filter(function(n){ return n.day===day; })[0]||null; }
+function renderNote(){
+  var day=shiftDay||dayKey(new Date()), n=noteOf(day), sig=day+'|'+(n?n.id+'|'+n.consumables:'');
+  if(sig!==cnShown){ cnShown=sig; $('cnText').value=n?n.consumables:''; }
+  $('cnBy').textContent=n&&n.consumables?('Last saved by '+(n.author_name||'crew')+(n.updated_at?', '+fmtTime(n.updated_at):'')):'';
+}
+function saveNote(){
+  var day=shiftDay||dayKey(new Date()), n=noteOf(day), v=$('cnText').value.trim();
+  if(!n&&!v){ toast('Nothing to save.'); return; }
+  var q=n?sb.from('day_notes').update({consumables:v}).eq('id',n.id):sb.from('day_notes').insert({job_id:JOB_ID,day:day,consumables:v});
+  q.then(function(r){ if(r.error){ toast('Not saved: '+(r.error.code?r.error.message:'no connection')); return; } cnShown=null; toast('Consumables note saved.'); loadNotes(); });
+}
 function clock(t){ return new Date(t).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'}); }
 function hhmm(t){ if(!t) return ''; var d=new Date(t); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
 function atDay(day,hm){ var p=day.split('-'), q=hm.split(':'); return new Date(+p[0],+p[1]-1,+p[2],+q[0],+q[1]); }
@@ -1263,7 +1284,7 @@ function renderShift(){
     html+='<div class="ent '+(e.kind==='shift'?'s3':'wait')+'" data-sid="'+esc(e.id)+'"><div class="eh"><span>'+esc(e.author_name||'')+'</span><span>'+hrs(dur(e))+(e.ended_at?'':' so far')+'</span></div><div class="et">'+(e.kind==='shift'?'Shift':'Standby · '+esc(e.reason||''))+'</div><div class="ks">'+esc(clock(e.started_at))+' to '+(e.ended_at?esc(clock(e.ended_at)):'not entered')+'</div>'+(e.note?'<div class="en">'+esc(e.note)+'</div>':'')+
       '<details class="sEd"><summary>Edit or delete</summary><div class="ea"><label class="tf">Start<input type="datetime-local" class="in sStart" value="'+localInput(e.started_at)+'"></label><label class="tf">End<input type="datetime-local" class="in sEnd" value="'+localInput(e.ended_at)+'"></label><button class="btnD dang sDel" type="button">Delete</button></div></details></div>';
   });
-  $('shBody').innerHTML=html; shiftChip();
+  $('shBody').innerHTML=html; shiftChip(); renderNote();
 }
 function shiftWrite(q,msg){ q.then(function(r){ if(r.error) toast('Not saved: '+(r.error.code?r.error.message:'no connection')); else if(msg) toast(msg); loadShifts(); }); }
 
@@ -1316,7 +1337,7 @@ function buildDaily(day){
   if(nich.length) txt+=' Niche areas completed: '+nich.join(', ')+'.';
   if(s.standby>0.05) txt+=' Standby of '+hrs(s.standby)+' was recorded ('+sbs.map(function(x){ return x.reason.toLowerCase(); }).join(', ')+').';
   return {day:day,summary:txt,tomorrow:'',stats:{pct:t.pct,done:t.done,total:t.total,dayArea:dayArea,dayCells:dayCells,signed:t.signed,count:t.count,niche:t.niche,nicheTotal:itemOrder.length},
-    rows:rows,shift:{shift:s.shift,standby:s.standby,work:s.work,list:sbs},findings:fnd,forecast:f.rate?{rate:f.rate,left:f.left,finish:f.finish.toISOString(),planned:f.planned,days:f.days}:null,photos:phs,snaps:[]};
+    rows:rows,consumables:(noteOf(day)||{}).consumables||'',showConsumables:false,shift:{shift:s.shift,standby:s.standby,work:s.work,list:sbs},findings:fnd,forecast:f.rate?{rate:f.rate,left:f.left,finish:f.finish.toISOString(),planned:f.planned,days:f.days}:null,photos:phs,snaps:[]};
 }
 function dailyHtml(c){
   var h='<div class="du"><div class="duh"><img src="assets/franmarine.png" alt="Franmarine"><div><div class="gl">Daily update</div><div class="dut">'+esc(job?job.title:'')+'</div><div class="ks">'+esc(dayLabel(c.day))+' · '+esc(job?job.id:'')+'</div></div></div>';
@@ -1329,6 +1350,7 @@ function dailyHtml(c){
   if(c.photos&&c.photos.length) h+='<h4>Photos</h4>'+thumbs(c.photos,'big');
   h+='<h4>Hours</h4><div class="tw"><table><tbody><tr><td class="lv">On shift</td><td>'+hrs(c.shift.shift)+'</td></tr><tr><td class="lv">Standby</td><td>'+hrs(c.shift.standby)+(c.shift.list.length?' ('+c.shift.list.map(function(x){ return esc(x.reason)+' '+hrs(x.hours); }).join(', ')+')':'')+'</td></tr><tr><td class="lv">Working</td><td>'+hrs(c.shift.work)+'</td></tr></tbody></table></div>';
   if(c.findings.length){ h+='<h4>Findings</h4>'; c.findings.forEach(function(x){ h+='<div class="ent sf"><div class="et">'+esc(x.kind)+'</div><div class="ks">'+esc(x.where)+'</div>'+(x.note?'<div class="en">'+esc(x.note)+'</div>':'')+thumbs(x.photos)+'</div>'; }); }
+  if(c.consumables&&c.showConsumables) h+='<h4>CLIIN consumables used</h4><p style="white-space:pre-line">'+esc(c.consumables)+'</p>';
   if(c.forecast&&c.showForecast) h+='<h4>Forecast</h4><p>Cleaning rate to date is '+fmt(c.forecast.rate)+' m² per working hour. At this rate about '+c.forecast.left+' more working '+(c.forecast.left===1?'day is':'days are')+' needed.</p>';
   if(c.tomorrow) h+='<h4>Plan for tomorrow</h4><p style="white-space:pre-line">'+esc(c.tomorrow)+'</p>';
   return h+'<div class="duf">Franmarine Underwater Services — Commercial in Confidence</div></div>';
@@ -1342,7 +1364,7 @@ function openDaily(d){
   [['btnDuSend','Approve and send'],['btnDuDelete','Delete draft']].forEach(function(x){ $(x[0]).removeAttribute('data-sure'); $(x[0]).textContent=x[1]; });
   curDaily=d; $('duList').hidden=true; $('duEdit').hidden=false;
   var draft=d.status!=='sent'&&canEdit();
-  $('duFields').hidden=!draft; $('duSummary').value=d.content.summary||''; $('duTomorrow').value=d.content.tomorrow||''; $('duFc').checked=!!d.content.showForecast; $('duFcRow').hidden=!d.content.forecast;
+  $('duFields').hidden=!draft; $('duSummary').value=d.content.summary||''; $('duTomorrow').value=d.content.tomorrow||''; $('duFc').checked=!!d.content.showForecast; $('duCn').checked=!!d.content.showConsumables; $('duCnRow').hidden=!d.content.consumables; $('duCnText').textContent=d.content.consumables||''; $('duFcRow').hidden=!d.content.forecast;
   $('btnDuSend').hidden=!(draft&&isMgr()); $('btnDuSave').hidden=!draft; $('btnDuRebuild').hidden=!draft; $('btnDuDelete').hidden=!(draft&&isMgr());
   $('duState').textContent=d.status!=='sent'?((isMgr()?'Draft. Review it, then approve and send.':'Draft. A manager reviews and sends it.')+hoursNote(d)):mailState(d);
   $('duMailRow').hidden=!(d.status==='sent'&&!d.emailed_at&&isMgr());
@@ -1363,15 +1385,15 @@ function mailDaily(id){
 }
 var DU_VIEWS=[[0.5,0.3,1],[-0.5,0.3,-1],[0.45,-0.6,0.9]];
 function takeSnaps(c){ c.snaps=[]; return DU_VIEWS.reduce(function(p,v){ return p.then(function(){ return snapshot(v).then(function(ref){ if(ref) c.snaps.push(ref); }); }); },Promise.resolve()); }
-function latest(){ return Promise.all([loadLog(),loadShifts(),loadFindings(),loadStatuses().catch(function(){})]); }
+function latest(){ return Promise.all([loadLog(),loadShifts(),loadFindings(),loadNotes(),loadStatuses().catch(function(){})]); }
 /* A draft is rebuilt from the log whenever it is opened and again when it is approved, so hours and areas logged later are included.
    The summary is regenerated unless someone has edited it. */
 function freshen(d){
   if(!d||d.status==='sent'||!canEdit()) return Promise.resolve(d);
   return latest().then(function(){
     var old=d.content, c=buildDaily(d.day), edited=old.auto!=null&&old.summary!==old.auto;
-    c.auto=c.summary; if(edited) c.summary=old.summary; c.tomorrow=old.tomorrow||''; c.showForecast=!!old.showForecast;
-    var key=function(x){ return JSON.stringify([x.stats,x.rows,x.shift,x.findings,x.photos,x.summary]); };
+    c.auto=c.summary; if(edited) c.summary=old.summary; c.tomorrow=old.tomorrow||''; c.showForecast=!!old.showForecast; c.showConsumables=!!old.showConsumables;
+    var key=function(x){ return JSON.stringify([x.stats,x.rows,x.shift,x.findings,x.photos,x.summary,x.consumables||'']); };
     if(key(old)===key(c)&&old.auto!=null) return d;
     var retake=!(old.snaps&&old.snaps.length)||old.stats.done!==c.stats.done||old.stats.signed!==c.stats.signed;
     return (retake?takeSnaps(c):Promise.resolve(c.snaps=old.snaps)).then(function(){ return sb.from('daily_updates').update({content:c}).eq('id',d.id); }).then(function(r){ if(!r.error) d.content=c; return d; });
@@ -1389,7 +1411,7 @@ function createDaily(){
   });
 }
 function saveDaily(extra,msg){
-  if(!curDaily) return; var c=Object.assign({},curDaily.content,{summary:$('duSummary').value.trim(),tomorrow:$('duTomorrow').value.trim(),showForecast:$('duFc').checked}), patch=Object.assign({content:c},extra||{}), id=curDaily.id;
+  if(!curDaily) return; var c=Object.assign({},curDaily.content,{summary:$('duSummary').value.trim(),tomorrow:$('duTomorrow').value.trim(),showForecast:$('duFc').checked,showConsumables:$('duCn').checked}), patch=Object.assign({content:c},extra||{}), id=curDaily.id;
   sb.from('daily_updates').update(patch).eq('id',id).then(function(r){
     if(r.error){ toast('Not saved: '+(r.error.code?r.error.message:'no connection')); return; }
     toast(msg||'Draft saved.'); loadDailies().then(function(){ var d=dailies.filter(function(x){ return x.id===id; })[0]; if(d) openDaily(d); }); });
@@ -1438,6 +1460,7 @@ function renderHelp(){
       'Enter the <b>Start time</b> the shift actually began and tap <b>Save shift</b>. It does not matter when you enter it.',
       'At the end of the day add the <b>Finish time</b> and tap <b>Update shift</b>.',
       'For any stoppage, choose a reason, enter the <b>From</b> and <b>To</b> times and tap <b>Add standby</b>.',
+      'Under <b>CLIIN consumables used</b>, note what was used that day, such as brushes and filters, and tap <b>Save consumables note</b>.',
       'Entering it later? Pick the day at the top first. To correct or remove an entry, open <b>Edit or delete</b> in the day log.'])+'<p>Working hours are shift hours less standby. The cleaning rate and forecast are worked out from them, so keep them accurate. The client cannot see this log.</p>');
     h+=hsec('No signal',hul([
       'Cleaning entries are kept on your phone and sent when the signal returns. The top bar shows how many are waiting, for example <b>3 to sync</b>.',
@@ -1457,7 +1480,7 @@ function renderHelp(){
       'Open Menu, <b>Daily updates</b>, choose the day and tap <b>Build</b>.',
       'The app drafts it from that day\'s cleaning entries, hours, shared findings and pictures of the model.',
       'The draft refreshes from the log each time you open it and again when you approve, so hours and areas logged later are included. Enter the shift finish time first so the hours are final.',
-      'Edit the summary and the plan for tomorrow. Tick the box if you want the client to see the rate and forecast.',
+      'Edit the summary and the plan for tomorrow. Tick the boxes if you want the client to see the rate and forecast, or the CLIIN consumables note. Both are left out unless ticked.',
       'Tap <b>Save draft</b> to come back to it, or <b>Approve and send</b> when it is right.'])+'<p>Crew can build and edit a draft. Only a manager can approve it. Once approved it is locked, the client can read it in the app, and it is emailed to every client user on the job from the Franmarine no-reply address, with you copied. If the email fails, the update shows <b>Send the email</b> so you can try again.</p>');
     h+=hsec('Users',hol([
       'Open Menu, <b>Users</b>, and add the person with their role: manager, crew or client.',
@@ -1544,7 +1567,8 @@ function wire2(){
     var v=span(day,fr,to);
     shiftWrite(sb.from('shift_events').insert({job_id:JOB_ID,kind:'standby',reason:$('sbReason').value,note:$('sbNote').value.trim(),started_at:v.started_at,ended_at:v.ended_at}),'Standby added.');
     $('sbNote').value=''; $('sbFrom').value=''; $('sbTo').value=''; });
-  $('shDay').addEventListener('change',function(){ shiftDay=this.value||null; shiftShown=null; renderShift(); });
+  $('shDay').addEventListener('change',function(){ shiftDay=this.value||null; shiftShown=null; cnShown=null; renderShift(); });
+  $('btnCn').addEventListener('click',saveNote);
   $('shBody').addEventListener('change',function(e){ var row=e.target.closest('[data-sid]'); if(!row) return; var id=row.getAttribute('data-sid'), st=row.querySelector('.sStart').value, en=row.querySelector('.sEnd').value;
     if(!st){ toast('A start time is needed.'); renderShift(); return; } if(en&&new Date(en)<new Date(st)){ toast('End is before start.'); renderShift(); return; }
     shiftWrite(sb.from('shift_events').update({started_at:new Date(st).toISOString(),ended_at:en?new Date(en).toISOString():null}).eq('id',id)); });
@@ -1557,16 +1581,17 @@ function wire2(){
   $('duItems').addEventListener('click',function(e){ var b=e.target.closest('[data-da]'); if(!b) return; var id=b.closest('[data-did]').getAttribute('data-did'), d=dailies.filter(function(x){ return String(x.id)===id; })[0]; if(d) openFresh(d); });
   $('btnDuBack').addEventListener('click',renderDailyList);
   $('btnDuSave').addEventListener('click',function(){ saveDaily(null,null); });
-  $('btnDuRebuild').addEventListener('click',function(){ if(!curDaily) return; var d=curDaily; d.content=Object.assign({},d.content,{auto:null,tomorrow:$('duTomorrow').value.trim(),showForecast:$('duFc').checked}); toast('Rebuilding from the log.'); freshen(d).then(function(x){ openDaily(x); toast('Rebuilt from the log.'); }); });
+  $('btnDuRebuild').addEventListener('click',function(){ if(!curDaily) return; var d=curDaily; d.content=Object.assign({},d.content,{auto:null,tomorrow:$('duTomorrow').value.trim(),showForecast:$('duFc').checked,showConsumables:$('duCn').checked}); toast('Rebuilding from the log.'); freshen(d).then(function(x){ openDaily(x); toast('Rebuilt from the log.'); }); });
   $('btnDuSend').addEventListener('click',function(){ if(!isMgr()) return; if(this.getAttribute('data-sure')!=='1'){ this.setAttribute('data-sure','1'); this.textContent=(curDaily&&shiftTotals(curDaily.day).shift<0.05)?'No hours logged. Tap again to send anyway':'Tap again to send to the client'; return; }
     this.removeAttribute('data-sure'); this.textContent='Approve and send';
     var d0=curDaily, id=d0&&d0.id; if(!id) return;
-    d0.content=Object.assign({},d0.content,{summary:$('duSummary').value.trim(),tomorrow:$('duTomorrow').value.trim(),showForecast:$('duFc').checked});
-    freshen(d0).then(function(d1){ return sb.from('daily_updates').update({content:d1.content,status:'sent',sent_at:new Date().toISOString()}).eq('id',id); }).then(function(r){
+    d0.content=Object.assign({},d0.content,{summary:$('duSummary').value.trim(),tomorrow:$('duTomorrow').value.trim(),showForecast:$('duFc').checked,showConsumables:$('duCn').checked});
+    freshen(d0).then(function(d1){ var c=Object.assign({},d1.content); if(!c.showConsumables) c.consumables=''; if(!c.showForecast) c.forecast=null; return sb.from('daily_updates').update({content:c,status:'sent',sent_at:new Date().toISOString()}).eq('id',id); }).then(function(r){
       if(r.error){ toast('Not approved: '+(r.error.code?r.error.message:'no connection')); return; }
       toast('Approved. Sending the email.');
       loadDailies().then(function(){ var d=dailies.filter(function(x){ return x.id===id; })[0]; if(d) openDaily(d); return mailDaily(id); });
     }); });
+  ['duFc','duCn'].forEach(function(k){ $(k).addEventListener('change',function(){ if(!curDaily) return; var c=Object.assign({},curDaily.content,{showForecast:$('duFc').checked,showConsumables:$('duCn').checked}); $('duPreview').innerHTML=dailyHtml(c); hydrate($('duPreview')); }); });
   $('btnDuMail').addEventListener('click',function(){ if(isMgr()&&curDaily) mailDaily(curDaily.id); });
   $('btnDuDelete').addEventListener('click',function(){ if(!curDaily) return; if(this.getAttribute('data-sure')!=='1'){ this.setAttribute('data-sure','1'); this.textContent='Tap again to delete'; return; }
     this.removeAttribute('data-sure'); this.textContent='Delete draft'; sb.from('daily_updates')['delete']().eq('id',curDaily.id).then(function(){ loadDailies().then(renderDailyList); }); });

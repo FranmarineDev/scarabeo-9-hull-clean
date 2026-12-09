@@ -12,7 +12,7 @@
   function load(){
     if(mem) return mem;
     try{ var r=localStorage.getItem(KEY); mem=r?JSON.parse(r):seed(); }catch(e){ mem=seed(); }
-    var s=seed(); ['findings','shift_events','daily_updates','updates'].forEach(function(k){ if(!mem[k]) mem[k]=[]; });
+    var s=seed(); ['findings','shift_events','daily_updates','updates','day_notes'].forEach(function(k){ if(!mem[k]) mem[k]=[]; });
     if(!mem.status) mem.status={}; mem.job.title=s.job.title; if(mem.job.planned_days===undefined) mem.job.planned_days=null;
     return mem;
   }
@@ -23,7 +23,7 @@
   function err(message,code){ return Promise.resolve({data:null,error:{message:message,code:code||'42501'}}); }
   var authCb=null, subs={cell_status:[],jobs:[],updates:[]};
   function emit(table,row){ (subs[table]||[]).forEach(function(f){ try{ f({new:row}); }catch(e){} }); }
-  var EXTRA={findings:1,shift_events:1,daily_updates:1};
+  var EXTRA={findings:1,shift_events:1,daily_updates:1,day_notes:1};
 
   function Q(t){ this.t=t; this.f={}; this.one=false; this.op='select'; this.row=null; this.ord=null; }
   Q.prototype.select=function(){ return this; };
@@ -125,7 +125,7 @@
     removeChannel:function(){ subs={cell_status:[],jobs:[],updates:[]}; },
     functions:{ invoke:function(n,o){ var b=(o&&o.body)||{};
       if(n==='clear-job'){ var d0=load(), u0=me(); if(!u0||u0.role!=='manager') return err('Managers only.'); if(String(b.confirm).toUpperCase()!==String(b.job_id).toUpperCase()) return err('Type the job number exactly to confirm.');
-        d0.status={}; d0.updates=[]; d0.findings=[]; d0.shift_events=[]; d0.daily_updates=[]; save(); return ok({ok:true}); }
+        d0.status={}; d0.updates=[]; d0.findings=[]; d0.shift_events=[]; d0.daily_updates=[]; d0.day_notes=[]; save(); return ok({ok:true}); }
       if(n==='send-daily-update'){ var d=load(), u=me(), row=d.daily_updates.filter(function(x){ return x.id===b.id; })[0];
         if(!u||u.role!=='manager') return err('Managers only.');
         if(!row||row.status!=='sent') return err('Approve the update before emailing it.');

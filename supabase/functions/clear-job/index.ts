@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-// Clears everything recorded against one job: cleaning status and log, findings, shift hours, daily updates and photos.
+// Clears everything recorded against one job: cleaning status and log, findings, shift hours, day notes, daily updates and photos.
 // Users, the job itself and its settings are kept. Managers only, and the caller must send the job number back as confirmation.
 // verify_jwt is off to match the other functions; the caller's session and manager role are checked below.
 
@@ -36,7 +36,7 @@ Deno.serve(async (req: Request) => {
     if (!row) return json({ error: "Job not found." }, 404);
 
     const removed: Record<string, number> = {};
-    for (const table of ["daily_updates", "findings", "shift_events", "updates", "cell_status"]) {
+    for (const table of ["daily_updates", "findings", "shift_events", "day_notes", "updates", "cell_status"]) {
       const { error, count } = await admin.from(table).delete({ count: "exact" }).eq("job_id", job);
       if (error) return json({ error: `Could not clear ${table}: ${error.message}`, removed }, 500);
       removed[table] = count ?? 0;

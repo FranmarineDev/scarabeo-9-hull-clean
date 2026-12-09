@@ -71,6 +71,8 @@ export function dailyEmail(c: any, opt: { title: string; jobId: string; vessel?:
       `</div>` + (pics(f.photos, "Photo of the finding") ? `<div style="padding-top:8px">${pics(f.photos, "Photo of the finding")}</div>` : ""))).join("");
   }
 
+  if (c?.showConsumables && String(c?.consumables ?? "").trim()) body += h2("CLIIN consumables used") + para(c.consumables);
+
   if (c?.forecast && c?.showForecast) {
     const left = Number(c.forecast.left) || 0;
     body += h2("Forecast") + para(`Cleaning rate to date is ${num(c.forecast.rate)} m² per working hour. At this rate about ${left} more working ${left === 1 ? "day is" : "days are"} needed.`);
