@@ -137,6 +137,15 @@ td.lv{font-weight:700;color:var(--navy)}
 .en{font-size:15px;margin-top:4px}
 .ea{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .addrow{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.shCard{background:var(--t1);border-left:5px solid var(--mut);padding:14px 16px;margin-bottom:20px}
+.shCard.on{background:#E8F5EC;border-left-color:#1B7F3B}
+.shCard.sb{background:#FFF4DF;border-left-color:#B26A00}
+.shS{font-size:24px;font-weight:700;color:var(--navy);line-height:1.2}
+.shBig{width:100%;min-height:58px;font-size:17px;margin-top:12px}
+.chip.on{background:#1B7F3B;border-color:#1B7F3B;color:#fff}
+.chip.sb{background:#B26A00;border-color:#B26A00;color:#fff}
+details.sEd{margin-top:8px}
+details.sEd summary{min-height:40px;display:inline-flex;align-items:center;color:var(--royal);font-weight:700;text-decoration:underline;cursor:pointer}
 #intro{position:fixed;inset:0;z-index:60;background:rgba(19,31,102,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px}
 #intro[hidden]{display:none}
 .inC{width:min(460px,100%);background:#fff;border-top:4px solid var(--royal);border-radius:6px;padding:18px 18px 16px;box-shadow:0 10px 30px rgba(19,31,102,.35)}
@@ -240,6 +249,7 @@ input[type=file]{width:100%;padding:10px 0;font-size:15px}
 <div id="fallback">3D view could not start in this browser. Use the Flat view.</div>
 <div id="jump" role="toolbar" aria-label="Go to surface"></div>
 <div id="tools">
+<button class="chip" id="btnOnOff" type="button" hidden>Off shift</button>
 <button class="chip" id="btnFlat" type="button" aria-pressed="false">Flat view</button>
 <button class="chip" id="btnLayers" type="button" aria-expanded="false">Layers</button>
 </div>
@@ -353,11 +363,10 @@ input[type=file]{width:100%;padding:10px 0;font-size:15px}
 </div>
 <div id="dFindings" hidden><div id="findBody"></div></div>
 <div id="dShift" hidden>
-<div class="call" id="shNow"></div>
-<div class="ea" style="margin-bottom:14px"><button class="btnP" id="btnShift" type="button">Start shift</button></div>
-<div class="dsec"><h2>Standby</h2>
+<div class="shCard" id="shCard"><div class="shS" id="shState">Off shift</div><div class="ks" id="shSub"></div><button class="btnP shBig" id="btnShift" type="button">Go on shift</button></div>
+<div class="dsec" id="sbSec"><h2>Standby</h2>
 <div id="sbFields"><label class="fld"><span>Reason</span><select id="sbReason"></select></label><label class="fld"><span>Note</span><input class="in" id="sbNote" maxlength="300"></label></div>
-<button class="btnD" id="btnStandby" type="button">Start standby</button></div>
+<button class="btnD" id="btnStandby" type="button" style="width:100%">Start standby</button></div>
 <div class="dsec"><h2>Day log</h2><label class="fld"><span>Day</span><input class="in" id="shDay" type="date"></label><div id="shBody"></div></div>
 </div>
 <div id="dDaily" hidden>
@@ -897,8 +906,8 @@ function renderLog(){
   $('logBody').innerHTML=html||'<p>No cleaning logged yet. Use "Log cleaning" on the model to add the first entry.</p>'; hydrate($('logBody'));
 }
 function loadLog(){
-  if(!canEdit()) return;
-  sb.from('updates').select('id,recorded_at,author_name,label,cell_ids,status,note,fr,pdr,photos').eq('job_id',JOB_ID).order('recorded_at',{ascending:false}).limit(300).then(function(r){
+  if(!canEdit()) return Promise.resolve();
+  return sb.from('updates').select('id,recorded_at,author_name,label,cell_ids,status,note,fr,pdr,photos').eq('job_id',JOB_ID).order('recorded_at',{ascending:false}).limit(300).then(function(r){
     if(r.error){ if(!logRows.length) $('logBody').innerHTML='<p>Could not load the log. '+esc(r.error.code?r.error.message:'Check your connection.')+'</p>'; return; }
     logRows=r.data||[]; if(openPanel==='log') renderLog();
   });
@@ -1200,9 +1209,9 @@ function refreshMarks(){
 
 /* ---------- shifts and standby ---------- */
 function loadShifts(){
-  if(!canEdit()) return Promise.resolve();
+  shiftChip(); if(!canEdit()) return Promise.resolve();
   return sb.from('shift_events').select('*').eq('job_id',JOB_ID).order('started_at',{ascending:true}).then(function(r){
-    if(r.error) return; shifts=r.data||[]; if(openPanel==='shift') renderShift(); if(openPanel==='summary') renderSummary(); });
+    if(r.error) return; shifts=r.data||[]; shiftChip(); if(openPanel==='shift') renderShift(); if(openPanel==='summary') renderSummary(); });
 }
 function dur(e){ var a=new Date(e.started_at), b=e.ended_at?new Date(e.ended_at):new Date(); return Math.max(0,(b-a)/3600000); }
 function shiftTotals(day){
@@ -1212,18 +1221,27 @@ function shiftTotals(day){
   t.work=Math.max(0,t.shift-t.standby); t.nDays=Object.keys(t.days).length; return t;
 }
 function openOf(kind){ return shifts.filter(function(e){ return e.kind===kind&&!e.ended_at; })[0]||null; }
+function clock(t){ return new Date(t).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'}); }
+function shiftChip(){
+  var b=$('btnOnOff'); b.hidden=!canEdit(); if(b.hidden) return;
+  var on=!!openOf('shift'), sbo=!!openOf('standby');
+  b.textContent=sbo?'On standby':(on?'On shift':'Off shift'); b.classList.toggle('on',on&&!sbo); b.classList.toggle('sb',sbo);
+}
 function renderShift(){
   var sh=openOf('shift'), sb2=openOf('standby'), day=shiftDay||dayKey(new Date()), t=shiftTotals(day);
-  $('shNow').innerHTML=(sh?'<b>On shift</b> since '+esc(fmtTime(sh.started_at)):'<b>No shift running</b>')+(sb2?'<br><b>On standby</b> since '+esc(fmtTime(sb2.started_at))+' · '+esc(sb2.reason||''):'');
-  $('btnShift').textContent=sh?'End shift':'Start shift'; $('btnStandby').textContent=sb2?'End standby':'Start standby'; $('sbFields').hidden=!!sb2;
+  $('shCard').className='shCard'+(sb2?' sb':(sh?' on':''));
+  $('shState').textContent=sb2?'On standby':(sh?'On shift':'Off shift');
+  $('shSub').textContent=sh?('Since '+clock(sh.started_at)+' · '+hrs(dur(sh))+' so far'+(sb2?' · standby since '+clock(sb2.started_at)+(sb2.reason?', '+sb2.reason.toLowerCase():''):'')):'Tap when work starts. Tap again when it stops.';
+  $('btnShift').textContent=sh?'Go off shift':'Go on shift';
+  $('sbSec').hidden=!sh&&!sb2; $('btnStandby').textContent=sb2?'Back to work':'Start standby'; $('sbFields').hidden=!!sb2;
   $('shDay').value=day;
-  var html='<div class="kpis" style="margin-bottom:12px"><div class="kpi"><div class="gl">On shift</div><div class="kv">'+hrs(t.shift)+'</div></div><div class="kpi"><div class="gl">Standby</div><div class="kv">'+hrs(t.standby)+'</div></div></div>';
+  var html='<div class="kpis" style="margin-bottom:12px"><div class="kpi"><div class="gl">On shift</div><div class="kv">'+hrs(t.shift)+'</div></div><div class="kpi"><div class="gl">Standby</div><div class="kv">'+hrs(t.standby)+'</div></div><div class="kpi"><div class="gl">Working</div><div class="kv">'+hrs(t.work)+'</div></div></div>';
   if(!t.rows.length) html+='<p>Nothing logged for this day.</p>';
   t.rows.forEach(function(e){
-    html+='<div class="ent '+(e.kind==='shift'?'s3':'wait')+'" data-sid="'+esc(e.id)+'"><div class="eh"><span>'+esc(e.author_name||'')+'</span><span>'+hrs(dur(e))+(e.ended_at?'':' so far')+'</span></div><div class="et">'+(e.kind==='shift'?'Shift':'Standby · '+esc(e.reason||''))+'</div>'+(e.note?'<div class="en">'+esc(e.note)+'</div>':'')+
-      '<div class="ea"><label class="tf">Start<input type="datetime-local" class="in sStart" value="'+localInput(e.started_at)+'"></label><label class="tf">End<input type="datetime-local" class="in sEnd" value="'+localInput(e.ended_at)+'"></label><button class="btnD dang sDel" type="button">Delete</button></div></div>';
+    html+='<div class="ent '+(e.kind==='shift'?'s3':'wait')+'" data-sid="'+esc(e.id)+'"><div class="eh"><span>'+esc(e.author_name||'')+'</span><span>'+hrs(dur(e))+(e.ended_at?'':' so far')+'</span></div><div class="et">'+(e.kind==='shift'?'Shift':'Standby · '+esc(e.reason||''))+'</div><div class="ks">'+esc(clock(e.started_at))+' to '+(e.ended_at?esc(clock(e.ended_at)):'now')+'</div>'+(e.note?'<div class="en">'+esc(e.note)+'</div>':'')+
+      '<details class="sEd"><summary>Edit times</summary><div class="ea"><label class="tf">Start<input type="datetime-local" class="in sStart" value="'+localInput(e.started_at)+'"></label><label class="tf">End<input type="datetime-local" class="in sEnd" value="'+localInput(e.ended_at)+'"></label><button class="btnD dang sDel" type="button">Delete</button></div></details></div>';
   });
-  $('shBody').innerHTML=html;
+  $('shBody').innerHTML=html; shiftChip();
 }
 function shiftWrite(q){ q.then(function(r){ if(r.error) toast('Not saved: '+(r.error.code?r.error.message:'no connection')); loadShifts(); }); }
 
@@ -1268,7 +1286,7 @@ function buildDaily(day){
     if(u.fr!=null) frs.push(+u.fr); if(u.pdr!=null) pdrs.push(+u.pdr); (u.photos||[]).forEach(function(p){ if(phs.length<6) phs.push(p); });
     rows.push({time:u.recorded_at,label:u.label,area:a,fr:u.fr,pdr:u.pdr});
   });
-  var s=shiftTotals(day), f=forecast(t), sbs=[]; Object.keys(s.byReason).forEach(function(k){ sbs.push({reason:k,hours:s.byReason[k]}); });
+  var s=shiftTotals(day), f=forecast(t), sbs=[]; Object.keys(s.byReason).forEach(function(k){ if(s.byReason[k]>0.05) sbs.push({reason:k,hours:s.byReason[k]}); });
   var fnd=findings.filter(function(x){ return x.shared&&!x.resolved; }).map(function(x){ return {kind:x.kind,where:nameOf(x.cell_id),note:x.note,photos:x.photos||[]}; });
   var rng=function(a){ if(!a.length) return ''; var lo=Math.min.apply(null,a), hi=Math.max.apply(null,a); return lo===hi?String(lo):lo+' to '+hi; };
   var txt=rows.length?('The crew cleaned '+fmt(dayArea)+' m² across '+dayCells+' cells, bringing the hull to '+t.pct+'% complete ('+fmt(t.done)+' of '+fmt(t.total)+' m²).'):'No cleaning was recorded today. The hull stands at '+t.pct+'% complete ('+fmt(t.done)+' of '+fmt(t.total)+' m²).';
@@ -1299,14 +1317,16 @@ function renderDailyList(){
   $('duItems').innerHTML=html||'<p>'+(canEdit()?'No daily updates yet.':'No daily updates have been sent yet.')+'</p>';
 }
 function openDaily(d){
+  [['btnDuSend','Approve and send'],['btnDuDelete','Delete draft']].forEach(function(x){ $(x[0]).removeAttribute('data-sure'); $(x[0]).textContent=x[1]; });
   curDaily=d; $('duList').hidden=true; $('duEdit').hidden=false;
   var draft=d.status!=='sent'&&canEdit();
   $('duFields').hidden=!draft; $('duSummary').value=d.content.summary||''; $('duTomorrow').value=d.content.tomorrow||''; $('duFc').checked=!!d.content.showForecast; $('duFcRow').hidden=!d.content.forecast;
   $('btnDuSend').hidden=!(draft&&isMgr()); $('btnDuSave').hidden=!draft; $('btnDuRebuild').hidden=!draft; $('btnDuDelete').hidden=!(draft&&isMgr());
-  $('duState').textContent=d.status!=='sent'?(isMgr()?'Draft. Review it, then approve and send.':'Draft. A manager reviews and sends it.'):mailState(d);
+  $('duState').textContent=d.status!=='sent'?((isMgr()?'Draft. Review it, then approve and send.':'Draft. A manager reviews and sends it.')+hoursNote(d)):mailState(d);
   $('duMailRow').hidden=!(d.status==='sent'&&!d.emailed_at&&isMgr());
   $('duPreview').innerHTML=dailyHtml(d.content); hydrate($('duPreview'));
 }
+function hoursNote(d){ var s=d.content.shift||{}; if(!(s.shift>0.05)) return ' No shift hours are logged for this day yet; add them under Shift and standby.'; var open=shifts.some(function(e){ return !e.ended_at&&dayKey(e.started_at)===d.day; }); return open?' A shift is still running, so hours are counted up to now.':''; }
 function mailState(d){
   var s='Approved '+fmtTime(d.sent_at)+'.';
   if(!canEdit()) return s;
@@ -1319,14 +1339,30 @@ function mailDaily(id){
   return fn({id:id},'send-daily-update').then(function(r){ return done(r.already?'This update has already been emailed.':r.test?'No client users on this job yet. A test copy was emailed to '+(r.to||[]).join(', ')+'.':'Emailed to '+(r.to||[]).join(', ')+'.'); },
     function(e){ return done('Approved, but not emailed. '+(e.message||'No connection.')); });
 }
+var DU_VIEWS=[[0.5,0.3,1],[-0.5,0.3,-1],[0.45,-0.6,0.9]];
+function takeSnaps(c){ c.snaps=[]; return DU_VIEWS.reduce(function(p,v){ return p.then(function(){ return snapshot(v).then(function(ref){ if(ref) c.snaps.push(ref); }); }); },Promise.resolve()); }
+function latest(){ return Promise.all([loadLog(),loadShifts(),loadFindings(),loadStatuses().catch(function(){})]); }
+/* A draft is rebuilt from the log whenever it is opened and again when it is approved, so hours and areas logged later are included.
+   The summary is regenerated unless someone has edited it. */
+function freshen(d){
+  if(!d||d.status==='sent'||!canEdit()) return Promise.resolve(d);
+  return latest().then(function(){
+    var old=d.content, c=buildDaily(d.day), edited=old.auto!=null&&old.summary!==old.auto;
+    c.auto=c.summary; if(edited) c.summary=old.summary; c.tomorrow=old.tomorrow||''; c.showForecast=!!old.showForecast;
+    var key=function(x){ return JSON.stringify([x.stats,x.rows,x.shift,x.findings,x.photos,x.summary]); };
+    if(key(old)===key(c)&&old.auto!=null) return d;
+    var retake=!(old.snaps&&old.snaps.length)||old.stats.done!==c.stats.done||old.stats.signed!==c.stats.signed;
+    return (retake?takeSnaps(c):Promise.resolve(c.snaps=old.snaps)).then(function(){ return sb.from('daily_updates').update({content:c}).eq('id',d.id); }).then(function(r){ if(!r.error) d.content=c; return d; });
+  },function(){ return d; });
+}
+function openFresh(d){ if(d.status!=='sent'&&canEdit()){ $('duItems').innerHTML='<p>Updating from the log.</p>'; freshen(d).then(openDaily); } else openDaily(d); }
 function createDaily(){
   var day=$('duDay').value||dayKey(new Date()), ex=dailies.filter(function(d){ return d.day===day; })[0];
-  if(ex){ openDaily(ex); return; }
-  var c=buildDaily(day);
-  var views=[[0.5,0.3,1],[-0.5,0.3,-1],[0.45,-0.6,0.9]];
-  views.reduce(function(p,v){ return p.then(function(){ return snapshot(v).then(function(ref){ if(ref) c.snaps.push(ref); }); }); },Promise.resolve()).then(function(){
+  if(ex){ openFresh(ex); return; }
+  var c; $('duItems').innerHTML='<p>Building the update.</p>';
+  latest().then(function(){ c=buildDaily(day); c.auto=c.summary; return takeSnaps(c); },function(){ c=buildDaily(day); c.auto=c.summary; return takeSnaps(c); }).then(function(){
     return sb.from('daily_updates').insert({job_id:JOB_ID,day:day,status:'draft',content:c,sent_at:null}); }).then(function(r){
-    if(r.error){ toast('Could not create the update: '+(r.error.code?r.error.message:'no connection')); return; }
+    if(r.error){ toast('Could not create the update: '+(r.error.code?r.error.message:'no connection')); renderDailyList(); return; }
     loadDailies().then(function(){ var d=dailies.filter(function(x){ return x.day===day; })[0]; if(d) openDaily(d); });
   });
 }
@@ -1377,9 +1413,9 @@ function renderHelp(){
       'Save. The client does not see it until a manager shares it.']));
     h+=hsec('Shift and standby',hol([
       'Open Menu, <b>Shift and standby</b>.',
-      'Tap <b>Start shift</b> when work starts and <b>End shift</b> when it stops.',
-      'For any stoppage, choose a reason and tap <b>Start standby</b>, then <b>End standby</b> when work resumes.',
-      'Wrong time? Correct it in the day log on the same screen.'])+'<p>Working hours are shift hours less standby. The cleaning rate and forecast are worked out from them, so keep them accurate. The client cannot see this log.</p>');
+      'Tap <b>Go on shift</b> when work starts and <b>Go off shift</b> when it stops. The button at the top of the model shows whether you are on or off.',
+      'For any stoppage, choose a reason and tap <b>Start standby</b>, then <b>Back to work</b> when work resumes.',
+      'Wrong time? Open <b>Edit times</b> on the entry in the day log.'])+'<p>Working hours are shift hours less standby. The cleaning rate and forecast are worked out from them, so keep them accurate. The client cannot see this log.</p>');
     h+=hsec('No signal',hul([
       'Cleaning entries are kept on your phone and sent when the signal returns. The top bar shows how many are waiting, for example <b>3 to sync</b>.',
       'Photos, findings and shift entries need a signal. If you have none, save the cleaning entry now and add those when you are back in range.',
@@ -1397,6 +1433,7 @@ function renderHelp(){
     h+=hsec('Daily update',hol([
       'Open Menu, <b>Daily updates</b>, choose the day and tap <b>Build</b>.',
       'The app drafts it from that day\'s cleaning entries, hours, shared findings and pictures of the model.',
+      'The draft refreshes from the log each time you open it and again when you approve, so hours and areas logged later are included. Go off shift first so the hours are final.',
       'Edit the summary and the plan for tomorrow. Tick the box if you want the client to see the rate and forecast.',
       'Tap <b>Save draft</b> to come back to it, or <b>Approve and send</b> when it is right.'])+'<p>Crew can build and edit a draft. Only a manager can approve it. Once approved it is locked, the client can read it in the app, and it is emailed to every client user on the job from the Franmarine no-reply address, with you copied. If the email fails, the update shows <b>Send the email</b> so you can try again.</p>');
     h+=hsec('Users',hol([
@@ -1462,9 +1499,10 @@ function wire2(){
     sb.from('findings').update(patch).eq('id',f.id).then(function(r){ if(r.error) toast('Not saved.'); loadFindings(); });
   });
   /* shifts */
+  $('btnOnOff').addEventListener('click',function(){ openDrawer('shift'); });
   $('btnShift').addEventListener('click',function(){ var o=openOf('shift');
     if(o){ var sbo=openOf('standby'), now=new Date().toISOString(); if(sbo) sb.from('shift_events').update({ended_at:now}).eq('id',sbo.id).then(function(){}); shiftWrite(sb.from('shift_events').update({ended_at:now}).eq('id',o.id)); }
-    else shiftWrite(sb.from('shift_events').insert({job_id:JOB_ID,kind:'shift',reason:'',note:'',started_at:new Date().toISOString(),ended_at:null})); });
+    else { shiftDay=null; shiftWrite(sb.from('shift_events').insert({job_id:JOB_ID,kind:'shift',reason:'',note:'',started_at:new Date().toISOString(),ended_at:null})); } });
   $('btnStandby').addEventListener('click',function(){ var o=openOf('standby');
     if(o) shiftWrite(sb.from('shift_events').update({ended_at:new Date().toISOString()}).eq('id',o.id));
     else { shiftWrite(sb.from('shift_events').insert({job_id:JOB_ID,kind:'standby',reason:$('sbReason').value,note:$('sbNote').value.trim(),started_at:new Date().toISOString(),ended_at:null})); $('sbNote').value=''; } });
@@ -1478,15 +1516,15 @@ function wire2(){
     sb.rpc('set_plan',{p_job:JOB_ID,p_days:v}).then(function(r){ if(r.error){ toast('Not saved: '+r.error.message); return; } job.planned_days=v; toast('Planned days saved.'); renderSummary(); }); });
   /* daily updates */
   $('btnDuNew').addEventListener('click',createDaily);
-  $('duItems').addEventListener('click',function(e){ var b=e.target.closest('[data-da]'); if(!b) return; var id=b.closest('[data-did]').getAttribute('data-did'), d=dailies.filter(function(x){ return String(x.id)===id; })[0]; if(d) openDaily(d); });
+  $('duItems').addEventListener('click',function(e){ var b=e.target.closest('[data-da]'); if(!b) return; var id=b.closest('[data-did]').getAttribute('data-did'), d=dailies.filter(function(x){ return String(x.id)===id; })[0]; if(d) openFresh(d); });
   $('btnDuBack').addEventListener('click',renderDailyList);
   $('btnDuSave').addEventListener('click',function(){ saveDaily(null,null); });
-  $('btnDuRebuild').addEventListener('click',function(){ if(!curDaily) return; var keep=curDaily.content, c=buildDaily(curDaily.day); c.snaps=keep.snaps||[]; c.tomorrow=$('duTomorrow').value.trim(); c.showForecast=$('duFc').checked; $('duSummary').value=c.summary; curDaily.content=c; saveDaily(null,'Rebuilt from the log.'); });
-  $('btnDuSend').addEventListener('click',function(){ if(!isMgr()) return; if(this.getAttribute('data-sure')!=='1'){ this.setAttribute('data-sure','1'); this.textContent='Tap again to send to the client'; return; }
+  $('btnDuRebuild').addEventListener('click',function(){ if(!curDaily) return; var d=curDaily; d.content=Object.assign({},d.content,{auto:null,tomorrow:$('duTomorrow').value.trim(),showForecast:$('duFc').checked}); toast('Rebuilding from the log.'); freshen(d).then(function(x){ openDaily(x); toast('Rebuilt from the log.'); }); });
+  $('btnDuSend').addEventListener('click',function(){ if(!isMgr()) return; if(this.getAttribute('data-sure')!=='1'){ this.setAttribute('data-sure','1'); this.textContent=(curDaily&&shiftTotals(curDaily.day).shift<0.05)?'No hours logged. Tap again to send anyway':'Tap again to send to the client'; return; }
     this.removeAttribute('data-sure'); this.textContent='Approve and send';
-    var id=curDaily&&curDaily.id; if(!id) return;
-    var c=Object.assign({},curDaily.content,{summary:$('duSummary').value.trim(),tomorrow:$('duTomorrow').value.trim(),showForecast:$('duFc').checked});
-    sb.from('daily_updates').update({content:c,status:'sent',sent_at:new Date().toISOString()}).eq('id',id).then(function(r){
+    var d0=curDaily, id=d0&&d0.id; if(!id) return;
+    d0.content=Object.assign({},d0.content,{summary:$('duSummary').value.trim(),tomorrow:$('duTomorrow').value.trim(),showForecast:$('duFc').checked});
+    freshen(d0).then(function(d1){ return sb.from('daily_updates').update({content:d1.content,status:'sent',sent_at:new Date().toISOString()}).eq('id',id); }).then(function(r){
       if(r.error){ toast('Not approved: '+(r.error.code?r.error.message:'no connection')); return; }
       toast('Approved. Sending the email.');
       loadDailies().then(function(){ var d=dailies.filter(function(x){ return x.id===id; })[0]; if(d) openDaily(d); return mailDaily(id); });
