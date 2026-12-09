@@ -19,4 +19,5 @@ Supabase project "Hull Clean Progress" (`nrobfopjgjkjnpkqslle`, ap-southeast-2).
 
 ## Not built yet
 - Emailing the daily update when a manager approves it
+- A "How to use" guide by role sits in the menu, with a short tour on first sign-in
 - Offline queueing for findings, shift entries and photos (cleaning entries already queue)

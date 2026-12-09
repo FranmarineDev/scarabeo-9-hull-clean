@@ -137,6 +137,23 @@ td.lv{font-weight:700;color:var(--navy)}
 .en{font-size:15px;margin-top:4px}
 .ea{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .addrow{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+#intro{position:fixed;inset:0;z-index:60;background:rgba(19,31,102,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px}
+#intro[hidden]{display:none}
+.inC{width:min(460px,100%);background:#fff;border-top:4px solid var(--royal);border-radius:6px;padding:18px 18px 16px;box-shadow:0 10px 30px rgba(19,31,102,.35)}
+.inN{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin-bottom:6px}
+.inC h2{margin:0 0 8px;font-size:20px;color:var(--navy)}
+.inC p{margin:0 0 16px;font-size:16px;line-height:1.45}
+.inB{display:flex;gap:8px;align-items:center}
+@media(min-width:700px){#intro{align-items:center}}
+.help ol,.help ul{margin:0 0 4px;padding-left:22px}
+.help li{margin-bottom:7px;line-height:1.45}
+.help p{margin:0 0 8px;line-height:1.45}
+.help .who{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--royal);margin:6px 0 12px}
+.help details{border:1px solid var(--bd);border-radius:6px;margin-bottom:8px;background:var(--t2)}
+.help summary{min-height:44px;padding:11px 14px;font-weight:700;color:var(--navy);cursor:pointer}
+.help details .tw{margin:0 10px 10px}
+.help td.lv{white-space:nowrap}
+.help .sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:8px;border:1px solid rgba(0,0,0,.2)}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);max-width:calc(100% - 24px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:6px;font-size:15px;z-index:50;display:none}
 #toast.show{display:block}
 @media (max-width:640px){ #tools{flex-direction:row} #popLayers{top:104px} #flat{padding:106px 8px 64px} .top img{height:26px} .sp{font-size:22px} #sync{display:none} .fp{padding:8px 6px} .fh{font-size:9px} .fl{font-size:10px} .fc,.fx{min-height:30px} #key{font-size:12px} }
@@ -245,6 +262,7 @@ input[type=file]{width:100%;padding:10px 0;font-size:15px}
 <button type="button" data-open="findings">Findings</button>
 <button type="button" data-open="daily">Daily updates</button>
 <button type="button" data-open="users" id="mUsers">Users</button>
+<button type="button" data-open="help">How to use</button>
 <button type="button" data-open="ref">Vessel reference</button>
 <button type="button" data-open="account">Account</button>
 </div>
@@ -278,6 +296,7 @@ input[type=file]{width:100%;padding:10px 0;font-size:15px}
 </div>
 <div class="dsec"><h2>Current users</h2><div id="userList"></div></div>
 </div>
+<div id="dHelp" hidden><div id="helpBody"></div></div>
 <div id="dRef" hidden>
 <div class="dsec"><h2>How the hull is divided</h2>
 <p>Each pontoon is cut into 28 frame bands along its length, two frame spaces (4 m) each, and 16 strips around its girth: four on each side, four across the bottom and four across the top. Cells are named by frame number so they match the drawings, and each is 16 m² or less.</p></div>
@@ -351,6 +370,14 @@ input[type=file]{width:100%;padding:10px 0;font-size:15px}
 </div>
 </div>
 </aside>
+<div id="intro" hidden role="dialog" aria-modal="true" aria-labelledby="inT">
+<div class="inC">
+<div class="inN" id="inN"></div>
+<h2 id="inT"></h2>
+<p id="inP"></p>
+<div class="inB"><button class="btnD" id="inSkip" type="button">Skip</button><span style="flex:1"></span><button class="btnD" id="inBack" type="button">Back</button><button class="btnP" id="inNext" type="button">Next</button></div>
+</div>
+</div>
 <div id="toast" role="status"></div>
 
 <script src="vendor/three.min.js"></script>
@@ -874,14 +901,14 @@ function loadUsers(){
   },function(e){ $('userList').innerHTML='<p>Could not load users. '+esc(e.message)+'</p>'; });
 }
 function showPw(who,pw){ $('pwBox').hidden=false; $('pwText').textContent='Give '+who+' this password to sign in with: '+pw+'  They can change it from Menu, Account. It will not be shown again.'; }
-var PANELS={summary:['dSummary','Progress summary'],log:['dLog','Cleaning log'],users:['dUsers','Users'],ref:['dRef','Vessel reference'],account:['dAccount','Account'],entry:['dEntry','Entry details'],cell:['dCell','Details'],finding:['dFinding','Add a finding'],findings:['dFindings','Findings'],shift:['dShift','Shift and standby'],daily:['dDaily','Daily updates']};
+var PANELS={summary:['dSummary','Progress summary'],log:['dLog','Cleaning log'],users:['dUsers','Users'],ref:['dRef','Vessel reference'],account:['dAccount','Account'],entry:['dEntry','Entry details'],cell:['dCell','Details'],finding:['dFinding','Add a finding'],findings:['dFindings','Findings'],shift:['dShift','Shift and standby'],daily:['dDaily','Daily updates'],help:['dHelp','How to use']};
 function openDrawer(name){
   if((name==='log'||name==='shift'||name==='entry'||name==='finding')&&!canEdit()) return; if(name==='users'&&!isMgr()) return;
   openPanel=name; $('menu').hidden=true; $('btnMenu').setAttribute('aria-expanded','false');
   Object.keys(PANELS).forEach(function(k){ $(PANELS[k][0]).hidden=k!==name; });
   $('dTitle').textContent=PANELS[name][1]; $('drawer').hidden=false; $('shade').hidden=false;
   if(name==='summary') renderSummary(); if(name==='log'){ renderLog(); loadLog(); } if(name==='users') loadUsers();
-  if(name==='cell') renderCell(); if(name==='findings'){ renderFindings(); loadFindings(); } if(name==='shift'){ renderShift(); loadShifts(); } if(name==='daily'){ renderDailyList(); loadDailies(); if(canEdit()) loadLog(); }
+  if(name==='help') renderHelp(); if(name==='cell') renderCell(); if(name==='findings'){ renderFindings(); loadFindings(); } if(name==='shift'){ renderShift(); loadShifts(); } if(name==='daily'){ renderDailyList(); loadDailies(); if(canEdit()) loadLog(); }
   $('btnClose').focus();
 }
 function closeDrawer(){ openPanel=null; $('drawer').hidden=true; $('shade').hidden=true; }
@@ -937,6 +964,7 @@ function enter(profile,jobRow){
   resize(); if(!camReady){ camReady=true; jump(null); }
   loadStatuses().catch(function(){}); subscribe(); flush(); if(canEdit()) loadLog();
   findings=[]; shifts=[]; dailies=[]; loadFindings(); loadShifts(); loadDailies();
+  if(!ls('hcp_intro_'+me.id)) setTimeout(function(){ startIntro(); },600);
 }
 function startApp(user){
   if(starting) return; starting=true;
@@ -1259,7 +1287,111 @@ function saveDaily(extra,msg){
 }
 
 /* ---------- wiring for the above ---------- */
+/* ---------- how to use, and the first sign-in tour ---------- */
+function hsec(title,body){ return '<div class="dsec"><h2>'+title+'</h2>'+body+'</div>'; }
+function hol(items){ return '<ol>'+items.map(function(i){ return '<li>'+i+'</li>'; }).join('')+'</ol>'; }
+function hul(items){ return '<ul>'+items.map(function(i){ return '<li>'+i+'</li>'; }).join('')+'</ul>'; }
+function scaleTable(list,code){ return '<div class="tw"><table><tbody>'+list.map(function(r){ return '<tr><td class="lv">'+code+' '+r[0]+'</td><td>'+esc(r[1])+'</td></tr>'; }).join('')+'</tbody></table></div>'; }
+function renderHelp(){
+  var role=me?me.role:'client', h='<div class="help">';
+  h+='<div class="who">'+({manager:'Guide for managers',crew:'Guide for crew',client:'Guide for clients, read only'}[role])+'</div>';
+  h+=hsec('Getting around the model',hul([
+    'Drag to turn the hull. Pinch, or use the mouse wheel, to zoom.',
+    'The buttons along the top jump to one surface of one pontoon, such as the starboard underside. Use them to get to hard-to-see areas quickly.',
+    '<b>Flat view</b> lays the same cells out as a grid if that is easier than the model.',
+    '<b>Layers</b> turns the water, upper hull, frame lines and labels on or off.',
+    'Tap any cell to see its name and status in the bar at the bottom. Tap <b>Details</b> for its ratings, photos and findings.',
+    'The bar at the top shows how much of the hull is cleaned. Tap it for the full progress summary.']));
+  h+=hsec('What the colours mean',hul([
+    '<i class="sw" style="background:'+STATUS[0].hex+'"></i><b>Not cleaned</b>',
+    '<i class="sw" style="background:'+STATUS[2].hex+'"></i><b>Cleaned</b>: logged by the crew',
+    '<i class="sw" style="background:'+STATUS[3].hex+'"></i><b>Signed off</b>: checked and accepted by a Franmarine manager']));
+  if(role!=='client'){
+    h+=hsec('Log cleaning',hol([
+      'Tap <b>Log cleaning</b> in the bottom bar.',
+      'Tap or drag across the cells you cleaned. Each cell is 16 m² or less. If you need to turn the model while marking, switch <b>Paint</b> to <b>Rotate</b>, then switch back.',
+      'Marked something by mistake? Switch <b>Cleaned</b> to <b>Not cleaned</b> and tap it again.',
+      'Tap <b>Next</b>.',
+      'Pick the fouling rating before cleaning and the coating condition after. Add photos and a note if useful.',
+      'Tap <b>Save entry</b>.'])+'<p>Log one entry per pass, so the ratings and photos belong to the area they describe. Every entry is listed in Menu, <b>Cleaning log</b>.</p>');
+    h+=hsec('Fix a mistake',hul([
+      'Open Menu, <b>Cleaning log</b>, find the entry and mark it not cleaned.',
+      'Or tap <b>Log cleaning</b>, switch to <b>Not cleaned</b> and mark the cells.',
+      'Once a manager has signed a cell off, only a manager can change it.']));
+    h+=hsec('Record a finding',hol([
+      'Tap the cell where you found it, then <b>Details</b>.',
+      'Tap <b>Add a finding here</b>.',
+      'Choose the type, write what you saw and add photos.',
+      'Save. The client does not see it until a manager shares it.']));
+    h+=hsec('Shift and standby',hol([
+      'Open Menu, <b>Shift and standby</b>.',
+      'Tap <b>Start shift</b> when work starts and <b>End shift</b> when it stops.',
+      'For any stoppage, choose a reason and tap <b>Start standby</b>, then <b>End standby</b> when work resumes.',
+      'Wrong time? Correct it in the day log on the same screen.'])+'<p>Working hours are shift hours less standby. The cleaning rate and forecast are worked out from them, so keep them accurate. The client cannot see this log.</p>');
+    h+=hsec('No signal',hul([
+      'Cleaning entries are kept on your phone and sent when the signal returns. The top bar shows how many are waiting, for example <b>3 to sync</b>.',
+      'Photos, findings and shift entries need a signal. If you have none, save the cleaning entry now and add those when you are back in range.',
+      'Do not sign out while entries are waiting to sync.']));
+  }
+  if(role==='manager'){
+    h+=hsec('Sign off cleaning',hol([
+      'Open Menu, <b>Cleaning log</b>.',
+      'Check the entry: area, ratings, photos and note.',
+      'Tap <b>Sign off</b>. The cells turn navy for everyone, including the client.']));
+    h+=hsec('Share a finding with the client',hol([
+      'Open Menu, <b>Findings</b>.',
+      'Tap <b>Share with client</b> on the finding. Tap <b>Stop sharing</b> to take it back.']));
+    h+=hsec('Planned days and forecast','<p>Open the progress summary and enter the planned cleaning days. The app compares the rate achieved so far with the area left and shows whether the job is ahead or behind.</p>');
+    h+=hsec('Daily update',hol([
+      'Open Menu, <b>Daily updates</b>, choose the day and tap <b>Build</b>.',
+      'The app drafts it from that day\'s cleaning entries, hours, shared findings and pictures of the model.',
+      'Edit the summary and the plan for tomorrow. Tick the box if you want the client to see the rate and forecast.',
+      'Tap <b>Save draft</b> to come back to it, or <b>Approve and send</b> when it is right.'])+'<p>Crew can build and edit a draft. Only a manager can approve it. Once approved it is locked and the client can read it in the app. It is not emailed yet.</p>');
+    h+=hsec('Users',hol([
+      'Open Menu, <b>Users</b>, and add the person with their role: manager, crew or client.',
+      'The app shows a password once. Pass it on; they can change it from Menu, <b>Account</b>.',
+      'Clients can only read. They never see crew notes, the shift log or unshared findings.']));
+  }
+  if(role==='client'){
+    h+=hsec('What you can see',hul([
+      'Live cleaning progress on the model, updated as the crew log it.',
+      'For each cleaned cell: the fouling rating before cleaning, the coating condition after, and photos.',
+      'Findings that Franmarine has shared with you, under Menu, <b>Findings</b>.',
+      'The daily update for each day, under Menu, <b>Daily updates</b>, once a Franmarine manager has approved it.'])+'<p>Your access is read only. Nothing you tap changes the record.</p>');
+  }
+  h+=hsec('Rating scales',
+    '<details><summary>Fouling rating (FR), before cleaning</summary>'+scaleTable(FR,'FR')+'</details>'+
+    '<details><summary>Coating condition (PDR), after cleaning</summary>'+scaleTable(PDR,'PDR')+'</details>');
+  h+='<div class="ea"><button class="btnD" type="button" id="btnTour">Show the quick tour again</button></div></div>';
+  $('helpBody').innerHTML=h;
+  $('btnTour').addEventListener('click',function(){ closeDrawer(); startIntro(); });
+}
+var introCards=[], introAt=0;
+function introFor(role){
+  var model=['The model is the job','Drag to turn the hull and pinch to zoom. The buttons along the top jump straight to one surface. Tap any cell to see its status.'];
+  if(role==='client') return [model,
+    ['Colours show progress','Grey is not cleaned, blue is cleaned and navy is signed off by Franmarine. The bar at the top shows the total.'],
+    ['Updates and findings','Open Menu for the daily updates and any findings shared with you. Your access is read only.'],
+    ['Need a reminder?','Menu, How to use, has the full guide.']];
+  var c=[model,
+    ['Log what you cleaned','Tap Log cleaning, tap or drag across the cells, then Next. Add the fouling and coating ratings and photos, then Save entry.'],
+    ['Hours and findings','In Menu, start and end your shift and any standby. To record a finding, tap the cell, then Details.']];
+  if(role==='manager') c.push(['Review and send','Sign off entries in the Cleaning log, share findings, then build the daily update and approve it for the client.']);
+  c.push(['Need a reminder?','Menu, How to use, has the full guide and the rating scales.']);
+  return c;
+}
+function showIntro(){
+  var c=introCards[introAt], last=introAt===introCards.length-1;
+  $('inN').textContent='Quick tour · '+(introAt+1)+' of '+introCards.length; $('inT').textContent=c[0]; $('inP').textContent=c[1];
+  $('inBack').hidden=introAt===0; $('inSkip').hidden=last; $('inNext').textContent=last?'Got it':'Next';
+}
+function startIntro(){ if(!me) return; introCards=introFor(me.role); introAt=0; showIntro(); $('intro').hidden=false; $('inNext').focus(); }
+function endIntro(){ $('intro').hidden=true; if(me) ls('hcp_intro_'+me.id,1); }
+
 function wire2(){
+  $('inSkip').addEventListener('click',endIntro);
+  $('inBack').addEventListener('click',function(){ if(introAt>0){ introAt--; showIntro(); } });
+  $('inNext').addEventListener('click',function(){ if(introAt<introCards.length-1){ introAt++; showIntro(); } else endIntro(); });
   $('eFr').innerHTML=opts(FR,'FR'); $('ePdr').innerHTML=opts(PDR,'PDR');
   $('fKind').innerHTML=FKINDS.map(function(k){ return '<option>'+esc(k)+'</option>'; }).join('');
   $('sbReason').innerHTML=REASONS.map(function(k){ return '<option>'+esc(k)+'</option>'; }).join('');
@@ -1299,7 +1431,7 @@ function wire2(){
   $('btnDuRebuild').addEventListener('click',function(){ if(!curDaily) return; var keep=curDaily.content, c=buildDaily(curDaily.day); c.snaps=keep.snaps||[]; c.tomorrow=$('duTomorrow').value.trim(); c.showForecast=$('duFc').checked; $('duSummary').value=c.summary; curDaily.content=c; saveDaily(null,'Rebuilt from the log.'); });
   $('btnDuSend').addEventListener('click',function(){ if(!isMgr()) return; if(this.getAttribute('data-sure')!=='1'){ this.setAttribute('data-sure','1'); this.textContent='Tap again to send to the client'; return; }
     this.removeAttribute('data-sure'); this.textContent='Approve and send';
-    saveDaily({status:'sent',sent_at:new Date().toISOString()},window.HCP_TEST?'Marked as sent. In the live app this emails the client.':'Sent to the client.'); });
+    saveDaily({status:'sent',sent_at:new Date().toISOString()},window.HCP_TEST?'Marked as sent. In the live app this emails the client.':'Approved. The client can now see it in the app.'); });
   $('btnDuDelete').addEventListener('click',function(){ if(!curDaily) return; if(this.getAttribute('data-sure')!=='1'){ this.setAttribute('data-sure','1'); this.textContent='Tap again to delete'; return; }
     this.removeAttribute('data-sure'); this.textContent='Delete draft'; sb.from('daily_updates')['delete']().eq('id',curDaily.id).then(function(){ loadDailies().then(renderDailyList); }); });
 }
