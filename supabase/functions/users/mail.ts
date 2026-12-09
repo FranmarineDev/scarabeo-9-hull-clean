@@ -11,6 +11,8 @@ const ROLE_LINE: Record<string, string> = {
   manager: "You can log and sign off cleaning, share findings, approve the daily update and manage users.",
 };
 
+const DEVICES = "It opens in the web browser on a phone, tablet, iPad or laptop. There is nothing to install.";
+
 export function mailReady() { return !!(Deno.env.get("SMTP_USER") && Deno.env.get("SMTP_PASS")); }
 
 export function linkEmail(kind: "welcome" | "reset", o: { title: string; name: string; email: string; role: string; link: string }) {
@@ -36,6 +38,7 @@ export function linkEmail(kind: "welcome" | "reset", o: { title: string; name: s
 ${p(`Hi ${esc(first)},`)}
 ${p(esc(lead))}
 ${welcome && ROLE_LINE[o.role] ? p(esc(ROLE_LINE[o.role])) : ""}
+${welcome ? p(esc(DEVICES)) : ""}
 <table role="presentation" cellspacing="0" cellpadding="0" style="margin:6px 0 18px"><tr><td bgcolor="${ROYAL}" style="border-radius:6px"><a href="${esc(o.link)}" style="display:inline-block;padding:14px 24px;font-family:${FONT};font-size:17px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:6px">${welcome ? "Set your password" : "Set a new password"}</a></td></tr></table>
 ${p(`Your sign-in email is <b>${esc(o.email)}</b>.`)}
 ${p("The button works once and expires after a short time. If it has expired, open the app and tap <b>Forgot password</b> to get a new one.", `font-size:14px;color:${MUTED}`)}
@@ -44,7 +47,7 @@ ${p("The button works once and expires after a short time. If it has expired, op
 </table>
 <!--[if mso]></td></tr></table><![endif]-->
 </td></tr></table></body></html>`;
-  const text = `${heading}\n\nHi ${first},\n\n${lead}\n\n${welcome && ROLE_LINE[o.role] ? ROLE_LINE[o.role] + "\n\n" : ""}${welcome ? "Set your password" : "Set a new password"}: ${o.link}\n\nYour sign-in email is ${o.email}.\nThe link works once and expires after a short time. If it has expired, open the app and tap Forgot password to get a new one.\n\nFranmarine Underwater Services — Commercial in Confidence`;
+  const text = `${heading}\n\nHi ${first},\n\n${lead}\n\n${welcome && ROLE_LINE[o.role] ? ROLE_LINE[o.role] + "\n\n" : ""}${welcome ? DEVICES + "\n\n" : ""}${welcome ? "Set your password" : "Set a new password"}: ${o.link}\n\nYour sign-in email is ${o.email}.\nThe link works once and expires after a short time. If it has expired, open the app and tap Forgot password to get a new one.\n\nFranmarine Underwater Services — Commercial in Confidence`;
   return { subject: welcome ? `Welcome to the ${o.title} progress app` : `${o.title}: reset your password`, html, text };
 }
 
