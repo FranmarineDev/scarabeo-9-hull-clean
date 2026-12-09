@@ -7,7 +7,7 @@
     users:[{id:'t-manager',email:'manager@test',full_name:'Test Manager',role:'manager',on_job:true},
            {id:'t-crew',email:'crew@test',full_name:'Test Crew',role:'crew',on_job:true},
            {id:'t-client',email:'client@test',full_name:'Test Client',role:'client',on_job:true}],
-    job:{id:'FS0183',title:'Scarabeo 9 Clean',vessel:'Scarabeo 9',client:'Saipem',location:'Las Palmas',method:'CLIIN robot, no divers',draft:11.2,planned_days:null},
+    job:{id:'FS0183',title:'Scarabeo 9 Hull Clean',vessel:'Scarabeo 9',client:'Saipem',location:'Las Palmas',method:'CLIIN robot, no divers',draft:11.2,planned_days:null},
     status:{}, updates:[], findings:[], shift_events:[], daily_updates:[] }; }
   function load(){
     if(mem) return mem;
