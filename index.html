@@ -141,7 +141,9 @@ td.lv{font-weight:700;color:var(--navy)}
 .shCard.on{background:#E8F5EC;border-left-color:#1B7F3B}
 .shCard.sb{background:#FFF4DF;border-left-color:#B26A00}
 .shS{font-size:24px;font-weight:700;color:var(--navy);line-height:1.2}
-.shBig{width:100%;min-height:58px;font-size:17px;margin-top:12px}
+.shBig{width:100%;min-height:54px;font-size:17px;margin-top:12px}
+.shT{display:flex;gap:10px;margin-top:12px}
+.shT .tf{flex:1 1 0;min-width:0}
 .chip.on{background:#1B7F3B;border-color:#1B7F3B;color:#fff}
 .chip.sb{background:#B26A00;border-color:#B26A00;color:#fff}
 details.sEd{margin-top:8px}
@@ -363,11 +365,16 @@ input[type=file]{width:100%;padding:10px 0;font-size:15px}
 </div>
 <div id="dFindings" hidden><div id="findBody"></div></div>
 <div id="dShift" hidden>
-<div class="shCard" id="shCard"><div class="shS" id="shState">Off shift</div><div class="ks" id="shSub"></div><button class="btnP shBig" id="btnShift" type="button">Go on shift</button></div>
+<label class="fld"><span>Day</span><input class="in" id="shDay" type="date"></label>
+<div class="shCard" id="shCard"><div class="shS" id="shState">No shift entered</div><div class="ks" id="shSub"></div>
+<div class="shT"><label class="tf">Start time<input type="time" class="in" id="shStart"></label><label class="tf">Finish time<input type="time" class="in" id="shEnd"></label></div>
+<button class="btnP shBig" id="btnShift" type="button">Save shift</button></div>
 <div class="dsec" id="sbSec"><h2>Standby</h2>
-<div id="sbFields"><label class="fld"><span>Reason</span><select id="sbReason"></select></label><label class="fld"><span>Note</span><input class="in" id="sbNote" maxlength="300"></label></div>
-<button class="btnD" id="btnStandby" type="button" style="width:100%">Start standby</button></div>
-<div class="dsec"><h2>Day log</h2><label class="fld"><span>Day</span><input class="in" id="shDay" type="date"></label><div id="shBody"></div></div>
+<label class="fld"><span>Reason</span><select id="sbReason"></select></label>
+<div class="shT" style="margin-top:0"><label class="tf">From<input type="time" class="in" id="sbFrom"></label><label class="tf">To<input type="time" class="in" id="sbTo"></label></div>
+<label class="fld" style="margin-top:12px"><span>Note</span><input class="in" id="sbNote" maxlength="300"></label>
+<button class="btnD" id="btnStandby" type="button" style="width:100%">Add standby</button></div>
+<div class="dsec"><h2>Day log</h2><div id="shBody"></div></div>
 </div>
 <div id="dDaily" hidden>
 <div id="duList">
@@ -1213,7 +1220,7 @@ function loadShifts(){
   return sb.from('shift_events').select('*').eq('job_id',JOB_ID).order('started_at',{ascending:true}).then(function(r){
     if(r.error) return; shifts=r.data||[]; shiftChip(); if(openPanel==='shift') renderShift(); if(openPanel==='summary') renderSummary(); });
 }
-function dur(e){ var a=new Date(e.started_at), b=e.ended_at?new Date(e.ended_at):new Date(); return Math.max(0,(b-a)/3600000); }
+function dur(e){ var a=new Date(e.started_at), b=e.ended_at?new Date(e.ended_at):(dayKey(e.started_at)===dayKey(new Date())?new Date():a); return Math.max(0,(b-a)/3600000); }
 function shiftTotals(day){
   var t={shift:0,standby:0,work:0,days:{},byReason:{},rows:[]};
   shifts.forEach(function(e){ var k=dayKey(e.started_at); if(day&&k!==day) return; var h=dur(e); t.rows.push(e);
@@ -1222,28 +1229,35 @@ function shiftTotals(day){
 }
 function openOf(kind){ return shifts.filter(function(e){ return e.kind===kind&&!e.ended_at; })[0]||null; }
 function clock(t){ return new Date(t).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'}); }
+function hhmm(t){ if(!t) return ''; var d=new Date(t); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
+function atDay(day,hm){ var p=day.split('-'), q=hm.split(':'); return new Date(+p[0],+p[1]-1,+p[2],+q[0],+q[1]); }
+/* start and finish are typed in, not stamped when a button is pressed; a finish earlier than the start is taken as the next day */
+function span(day,from,to){ var a=atDay(day,from), b=to?atDay(day,to):null; if(b&&b<=a) b=new Date(b.getTime()+86400000); return {started_at:a.toISOString(),ended_at:b?b.toISOString():null}; }
+function dayShift(day){ return shifts.filter(function(e){ return e.kind==='shift'&&dayKey(e.started_at)===day; })[0]||null; }
 function shiftChip(){
   var b=$('btnOnOff'); b.hidden=!canEdit(); if(b.hidden) return;
-  var on=!!openOf('shift'), sbo=!!openOf('standby');
-  b.textContent=sbo?'On standby':(on?'On shift':'Off shift'); b.classList.toggle('on',on&&!sbo); b.classList.toggle('sb',sbo);
+  var s=dayShift(dayKey(new Date()));
+  b.textContent=!s?'Enter shift':(s.ended_at?'Shift '+hrs(dur(s)):'On shift'); b.classList.toggle('on',!!s&&!s.ended_at); b.classList.remove('sb');
 }
+var shiftShown=null;
 function renderShift(){
-  var sh=openOf('shift'), sb2=openOf('standby'), day=shiftDay||dayKey(new Date()), t=shiftTotals(day);
-  $('shCard').className='shCard'+(sb2?' sb':(sh?' on':''));
-  $('shState').textContent=sb2?'On standby':(sh?'On shift':'Off shift');
-  $('shSub').textContent=sh?('Since '+clock(sh.started_at)+' · '+hrs(dur(sh))+' so far'+(sb2?' · standby since '+clock(sb2.started_at)+(sb2.reason?', '+sb2.reason.toLowerCase():''):'')):'Tap when work starts. Tap again when it stops.';
-  $('btnShift').textContent=sh?'Go off shift':'Go on shift';
-  $('sbSec').hidden=!sh&&!sb2; $('btnStandby').textContent=sb2?'Back to work':'Start standby'; $('sbFields').hidden=!!sb2;
+  var day=shiftDay||dayKey(new Date()), s=dayShift(day), t=shiftTotals(day), today=day===dayKey(new Date());
   $('shDay').value=day;
+  $('shCard').className='shCard'+(s?' on':'');
+  $('shState').textContent=!s?'No shift entered':(s.ended_at?'Shift entered':(today?'On shift':'No finish time'));
+  $('shSub').textContent=!s?'Enter the time work started. Add the finish time when the shift ends.':(clock(s.started_at)+' to '+(s.ended_at?clock(s.ended_at)+' · '+hrs(dur(s)):(today?'now · '+hrs(dur(s))+' so far':'not entered')));
+  var sig=day+'|'+(s?s.id+'|'+s.started_at+'|'+s.ended_at:'');
+  if(sig!==shiftShown){ shiftShown=sig; $('shStart').value=s?hhmm(s.started_at):''; $('shEnd').value=s&&s.ended_at?hhmm(s.ended_at):''; }
+  $('btnShift').textContent=s?'Update shift':'Save shift';
   var html='<div class="kpis" style="margin-bottom:12px"><div class="kpi"><div class="gl">On shift</div><div class="kv">'+hrs(t.shift)+'</div></div><div class="kpi"><div class="gl">Standby</div><div class="kv">'+hrs(t.standby)+'</div></div><div class="kpi"><div class="gl">Working</div><div class="kv">'+hrs(t.work)+'</div></div></div>';
-  if(!t.rows.length) html+='<p>Nothing logged for this day.</p>';
+  if(!t.rows.length) html+='<p>Nothing entered for this day.</p>';
   t.rows.forEach(function(e){
-    html+='<div class="ent '+(e.kind==='shift'?'s3':'wait')+'" data-sid="'+esc(e.id)+'"><div class="eh"><span>'+esc(e.author_name||'')+'</span><span>'+hrs(dur(e))+(e.ended_at?'':' so far')+'</span></div><div class="et">'+(e.kind==='shift'?'Shift':'Standby · '+esc(e.reason||''))+'</div><div class="ks">'+esc(clock(e.started_at))+' to '+(e.ended_at?esc(clock(e.ended_at)):'now')+'</div>'+(e.note?'<div class="en">'+esc(e.note)+'</div>':'')+
-      '<details class="sEd"><summary>Edit times</summary><div class="ea"><label class="tf">Start<input type="datetime-local" class="in sStart" value="'+localInput(e.started_at)+'"></label><label class="tf">End<input type="datetime-local" class="in sEnd" value="'+localInput(e.ended_at)+'"></label><button class="btnD dang sDel" type="button">Delete</button></div></details></div>';
+    html+='<div class="ent '+(e.kind==='shift'?'s3':'wait')+'" data-sid="'+esc(e.id)+'"><div class="eh"><span>'+esc(e.author_name||'')+'</span><span>'+hrs(dur(e))+(e.ended_at?'':' so far')+'</span></div><div class="et">'+(e.kind==='shift'?'Shift':'Standby · '+esc(e.reason||''))+'</div><div class="ks">'+esc(clock(e.started_at))+' to '+(e.ended_at?esc(clock(e.ended_at)):'not entered')+'</div>'+(e.note?'<div class="en">'+esc(e.note)+'</div>':'')+
+      '<details class="sEd"><summary>Edit or delete</summary><div class="ea"><label class="tf">Start<input type="datetime-local" class="in sStart" value="'+localInput(e.started_at)+'"></label><label class="tf">End<input type="datetime-local" class="in sEnd" value="'+localInput(e.ended_at)+'"></label><button class="btnD dang sDel" type="button">Delete</button></div></details></div>';
   });
   $('shBody').innerHTML=html; shiftChip();
 }
-function shiftWrite(q){ q.then(function(r){ if(r.error) toast('Not saved: '+(r.error.code?r.error.message:'no connection')); loadShifts(); }); }
+function shiftWrite(q,msg){ q.then(function(r){ if(r.error) toast('Not saved: '+(r.error.code?r.error.message:'no connection')); else if(msg) toast(msg); loadShifts(); }); }
 
 /* ---------- rate and forecast ---------- */
 function forecast(t){
@@ -1326,7 +1340,7 @@ function openDaily(d){
   $('duMailRow').hidden=!(d.status==='sent'&&!d.emailed_at&&isMgr());
   $('duPreview').innerHTML=dailyHtml(d.content); hydrate($('duPreview'));
 }
-function hoursNote(d){ var s=d.content.shift||{}; if(!(s.shift>0.05)) return ' No shift hours are logged for this day yet; add them under Shift and standby.'; var open=shifts.some(function(e){ return !e.ended_at&&dayKey(e.started_at)===d.day; }); return open?' A shift is still running, so hours are counted up to now.':''; }
+function hoursNote(d){ var s=d.content.shift||{}; if(!(s.shift>0.05)) return ' No shift hours are logged for this day yet; add them under Shift and standby.'; var open=shifts.some(function(e){ return !e.ended_at&&dayKey(e.started_at)===d.day; }); return open?' The shift has no finish time yet, so hours are counted up to now.':''; }
 function mailState(d){
   var s='Approved '+fmtTime(d.sent_at)+'.';
   if(!canEdit()) return s;
@@ -1413,9 +1427,10 @@ function renderHelp(){
       'Save. The client does not see it until a manager shares it.']));
     h+=hsec('Shift and standby',hol([
       'Open Menu, <b>Shift and standby</b>.',
-      'Tap <b>Go on shift</b> when work starts and <b>Go off shift</b> when it stops. The button at the top of the model shows whether you are on or off.',
-      'For any stoppage, choose a reason and tap <b>Start standby</b>, then <b>Back to work</b> when work resumes.',
-      'Wrong time? Open <b>Edit times</b> on the entry in the day log.'])+'<p>Working hours are shift hours less standby. The cleaning rate and forecast are worked out from them, so keep them accurate. The client cannot see this log.</p>');
+      'Enter the <b>Start time</b> the shift actually began and tap <b>Save shift</b>. It does not matter when you enter it.',
+      'At the end of the day add the <b>Finish time</b> and tap <b>Update shift</b>.',
+      'For any stoppage, choose a reason, enter the <b>From</b> and <b>To</b> times and tap <b>Add standby</b>.',
+      'Entering it later? Pick the day at the top first. To correct or remove an entry, open <b>Edit or delete</b> in the day log.'])+'<p>Working hours are shift hours less standby. The cleaning rate and forecast are worked out from them, so keep them accurate. The client cannot see this log.</p>');
     h+=hsec('No signal',hul([
       'Cleaning entries are kept on your phone and sent when the signal returns. The top bar shows how many are waiting, for example <b>3 to sync</b>.',
       'Photos, findings and shift entries need a signal. If you have none, save the cleaning entry now and add those when you are back in range.',
@@ -1433,7 +1448,7 @@ function renderHelp(){
     h+=hsec('Daily update',hol([
       'Open Menu, <b>Daily updates</b>, choose the day and tap <b>Build</b>.',
       'The app drafts it from that day\'s cleaning entries, hours, shared findings and pictures of the model.',
-      'The draft refreshes from the log each time you open it and again when you approve, so hours and areas logged later are included. Go off shift first so the hours are final.',
+      'The draft refreshes from the log each time you open it and again when you approve, so hours and areas logged later are included. Enter the shift finish time first so the hours are final.',
       'Edit the summary and the plan for tomorrow. Tick the box if you want the client to see the rate and forecast.',
       'Tap <b>Save draft</b> to come back to it, or <b>Approve and send</b> when it is right.'])+'<p>Crew can build and edit a draft. Only a manager can approve it. Once approved it is locked, the client can read it in the app, and it is emailed to every client user on the job from the Franmarine no-reply address, with you copied. If the email fails, the update shows <b>Send the email</b> so you can try again.</p>');
     h+=hsec('Users',hol([
@@ -1465,7 +1480,7 @@ function introFor(role){
     ['Need a reminder?','Menu, How to use, has the full guide.']];
   var c=[model,
     ['Log what you cleaned','Tap Log cleaning, tap or drag across the cells, then Next. Add the fouling and coating ratings and photos, then Save entry.'],
-    ['Hours and findings','In Menu, start and end your shift and any standby. To record a finding, tap the cell, then Details.']];
+    ['Hours and findings','In Menu, enter your shift start and finish times and any standby. To record a finding, tap the cell, then Details.']];
   if(role==='manager') c.push(['Review and send','Sign off entries in the Cleaning log, share findings, then build the daily update and approve it for the client.']);
   c.push(['Need a reminder?','Menu, How to use, has the full guide and the rating scales.']);
   return c;
@@ -1499,14 +1514,20 @@ function wire2(){
     sb.from('findings').update(patch).eq('id',f.id).then(function(r){ if(r.error) toast('Not saved.'); loadFindings(); });
   });
   /* shifts */
-  $('btnOnOff').addEventListener('click',function(){ openDrawer('shift'); });
-  $('btnShift').addEventListener('click',function(){ var o=openOf('shift');
-    if(o){ var sbo=openOf('standby'), now=new Date().toISOString(); if(sbo) sb.from('shift_events').update({ended_at:now}).eq('id',sbo.id).then(function(){}); shiftWrite(sb.from('shift_events').update({ended_at:now}).eq('id',o.id)); }
-    else { shiftDay=null; shiftWrite(sb.from('shift_events').insert({job_id:JOB_ID,kind:'shift',reason:'',note:'',started_at:new Date().toISOString(),ended_at:null})); } });
-  $('btnStandby').addEventListener('click',function(){ var o=openOf('standby');
-    if(o) shiftWrite(sb.from('shift_events').update({ended_at:new Date().toISOString()}).eq('id',o.id));
-    else { shiftWrite(sb.from('shift_events').insert({job_id:JOB_ID,kind:'standby',reason:$('sbReason').value,note:$('sbNote').value.trim(),started_at:new Date().toISOString(),ended_at:null})); $('sbNote').value=''; } });
-  $('shDay').addEventListener('change',function(){ shiftDay=this.value||null; renderShift(); });
+  $('btnOnOff').addEventListener('click',function(){ shiftDay=null; openDrawer('shift'); });
+  $('btnShift').addEventListener('click',function(){
+    var day=shiftDay||dayKey(new Date()), st=$('shStart').value, en=$('shEnd').value, s=dayShift(day);
+    if(!st){ toast('Enter the time the shift started.'); return; }
+    var v=span(day,st,en); shiftShown=null;
+    if(s) shiftWrite(sb.from('shift_events').update(v).eq('id',s.id),'Shift updated.');
+    else shiftWrite(sb.from('shift_events').insert({job_id:JOB_ID,kind:'shift',reason:'',note:'',started_at:v.started_at,ended_at:v.ended_at}),'Shift saved.'); });
+  $('btnStandby').addEventListener('click',function(){
+    var day=shiftDay||dayKey(new Date()), fr=$('sbFrom').value, to=$('sbTo').value;
+    if(!fr||!to){ toast('Enter when the standby started and ended.'); return; }
+    var v=span(day,fr,to);
+    shiftWrite(sb.from('shift_events').insert({job_id:JOB_ID,kind:'standby',reason:$('sbReason').value,note:$('sbNote').value.trim(),started_at:v.started_at,ended_at:v.ended_at}),'Standby added.');
+    $('sbNote').value=''; $('sbFrom').value=''; $('sbTo').value=''; });
+  $('shDay').addEventListener('change',function(){ shiftDay=this.value||null; shiftShown=null; renderShift(); });
   $('shBody').addEventListener('change',function(e){ var row=e.target.closest('[data-sid]'); if(!row) return; var id=row.getAttribute('data-sid'), st=row.querySelector('.sStart').value, en=row.querySelector('.sEnd').value;
     if(!st){ toast('A start time is needed.'); renderShift(); return; } if(en&&new Date(en)<new Date(st)){ toast('End is before start.'); renderShift(); return; }
     shiftWrite(sb.from('shift_events').update({started_at:new Date(st).toISOString(),ended_at:en?new Date(en).toISOString():null}).eq('id',id)); });
