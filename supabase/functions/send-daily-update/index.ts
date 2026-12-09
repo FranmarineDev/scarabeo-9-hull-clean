@@ -4,6 +4,7 @@ import nodemailer from "npm:nodemailer@6.9.16";
 import { dailyEmail, dailyText, dayShort } from "./email.ts";
 
 // Emails an approved daily update to the client users on the job, copying the manager who sent it.
+// If the job has no client users yet, the manager alone gets a test copy and the update stays unsent.
 // Same mail route as the Franmarine Daily Worksheet: Office 365 SMTP from the no-reply mailbox.
 // Secrets: SMTP_USER, SMTP_PASS (required); SMTP_HOST, SMTP_PORT, SMTP_FROM, APP_URL (optional).
 // verify_jwt is off to match the users function; the caller's session and manager role are checked below.
@@ -55,8 +56,13 @@ Deno.serve(async (req: Request) => {
       : { data: [] as { email: string }[] };
     const ok = (e: unknown) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e ?? ""));
     const to = [...new Set((clients ?? []).map((c) => String(c.email).trim().toLowerCase()).filter(ok))];
-    if (!to.length) return fail("No client users are on this job yet. Add the client under Users, then send the email again.", 400);
-    const cc = ok(me.email) && !to.includes(String(me.email).toLowerCase()) ? [me.email] : [];
+    // With no client on the job yet, the manager gets a test copy and the update stays "not emailed".
+    const test = !to.length;
+    if (test) {
+      if (!ok(me.email)) return fail("No client users are on this job yet. Add the client under Users, then send the email again.", 400);
+      to.push(String(me.email).trim().toLowerCase());
+    }
+    const cc = !test && ok(me.email) && !to.includes(String(me.email).toLowerCase()) ? [me.email] : [];
 
     const user = Deno.env.get("SMTP_USER"), pass = Deno.env.get("SMTP_PASS");
     if (!user || !pass) return fail("Email is not set up yet: the mailbox sign-in has not been entered in Supabase.", 503);
@@ -80,7 +86,7 @@ Deno.serve(async (req: Request) => {
 
     const appUrl = Deno.env.get("APP_URL") ?? "https://franmarinedev.github.io/scarabeo-9-hull-clean/";
     const opt = { title: job.title, jobId: job.id, vessel: job.vessel, location: job.location, timeZone: job.timezone || "UTC", appUrl, approvedBy: me.full_name, cids };
-    const subject = `${job.title} — daily update — ${dayShort(du.day)}`;
+    const subject = `${test ? "TEST: " : ""}${job.title} — daily update — ${dayShort(du.day)}`;
 
     const transporter = nodemailer.createTransport({
       host: Deno.env.get("SMTP_HOST") ?? "smtp.office365.com", port: Number(Deno.env.get("SMTP_PORT") ?? 587), secure: false, requireTLS: true,
@@ -91,6 +97,10 @@ Deno.serve(async (req: Request) => {
         text: dailyText(c, opt), html: dailyEmail(c, opt), attachments });
     } catch (e) {
       return fail("The email did not send: " + String((e as Error)?.message ?? e));
+    }
+    if (test) {
+      await admin.from("daily_updates").update({ email_error: "A test copy went to " + to[0] + " because no client users are on this job yet." }).eq("id", id);
+      return json({ ok: true, test: true, to, cc, images: attachments.length });
     }
     const { error: upErr } = await admin.from("daily_updates").update({ emailed_at: new Date().toISOString(), emailed_to: to, email_error: null }).eq("id", id);
     return json({ ok: true, to, cc, images: attachments.length, recorded: !upErr });

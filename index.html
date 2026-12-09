@@ -1316,7 +1316,7 @@ function mailState(d){
 function mailDaily(id){
   var b=$('btnDuMail'); b.disabled=true; b.textContent='Sending';
   var done=function(msg){ b.disabled=false; b.textContent='Send the email'; toast(msg); return loadDailies().then(function(){ var d=dailies.filter(function(x){ return x.id===id; })[0]; if(d&&curDaily&&curDaily.id===id) openDaily(d); }); };
-  return fn({id:id},'send-daily-update').then(function(r){ return done(r.already?'This update has already been emailed.':'Emailed to '+(r.to||[]).join(', ')+'.'); },
+  return fn({id:id},'send-daily-update').then(function(r){ return done(r.already?'This update has already been emailed.':r.test?'No client users on this job yet. A test copy was emailed to '+(r.to||[]).join(', ')+'.':'Emailed to '+(r.to||[]).join(', ')+'.'); },
     function(e){ return done('Approved, but not emailed. '+(e.message||'No connection.')); });
 }
 function createDaily(){
