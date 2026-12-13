@@ -347,7 +347,8 @@ input[type=file]{width:100%;padding:10px 0;font-size:15px}
 <div id="eRatings">
 <label class="fld"><span>Fouling before cleaning</span><select id="eFr"></select></label>
 <label class="fld"><span>Coating condition after cleaning</span><select id="ePdr"></select></label>
-<label class="fld"><span>Photos</span><input id="ePick" type="file" accept="image/*" multiple></label>
+<label class="fld"><span>Photos (up to 60 per entry)</span><input id="ePick" type="file" accept="image/*" multiple></label>
+<div class="ks" id="ePhotosN" style="margin:-6px 0 8px"></div>
 <div id="ePhotos"></div>
 </div>
 <label class="fld" style="margin-top:12px"><span>Note (crew and managers only)</span><input class="in" id="note" maxlength="500"></label>
@@ -358,7 +359,8 @@ input[type=file]{width:100%;padding:10px 0;font-size:15px}
 <div class="et" style="font-size:18px;margin-bottom:12px" id="fWhere"></div>
 <label class="fld"><span>Type</span><select id="fKind"></select></label>
 <label class="fld"><span>What was found</span><input class="in" id="fNote" maxlength="500"></label>
-<label class="fld"><span>Photos</span><input id="fPick" type="file" accept="image/*" multiple></label>
+<label class="fld"><span>Photos (up to 60)</span><input id="fPick" type="file" accept="image/*" multiple></label>
+<div class="ks" id="fPhotosN" style="margin:-6px 0 8px"></div>
 <div id="fPhotos"></div>
 <p class="ks" style="margin:10px 0">Findings stay internal until a manager shares them with the client.</p>
 <button class="btnP" id="btnFindSave" type="button" style="width:100%">Save finding</button>
@@ -722,7 +724,7 @@ function ls(k,v){ try{ if(v===undefined){ var r=localStorage.getItem(k); return 
 function uuid(){ return (window.crypto&&crypto.randomUUID)?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){ var r=Math.random()*16|0; return (c==='x'?r:(r&3|8)).toString(16); }); }
 function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function fmtTime(t){ var d=new Date(t); return isNaN(d)?'':d.toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}); }
-function toast(msg){ var t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(function(){ t.classList.remove('show'); },5000); }
+function toast(msg,ms){ var t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(function(){ t.classList.remove('show'); },ms||5000); }
 function bandLo(b){ return b===0?'aft end':fr(-26+2*(b-1)); }
 function bandHi(b){ return b===NB-1?'forward end':fr(-24+2*(b-1)); }
 function areaOf(ids){ var a=0; ids.forEach(function(i){ if(zones[i]) a+=zones[i].area; }); return a; }
@@ -977,7 +979,7 @@ function flush(){
     var op=pending[0];
     sb.rpc('record_update',{p_job:JOB_ID,p_cells:op.cells,p_status:op.status,p_note:op.note,p_label:op.label,p_uuid:op.uuid,p_recorded_at:op.at,p_fr:op.fr==null?null:op.fr,p_pdr:op.pdr==null?null:op.pdr,p_photos:op.photos||[]}).then(function(r){
       if(r.error&&!r.error.code){ flushing=false; refreshUI(); return; }
-      if(r.error) toast('Entry not accepted: '+r.error.message);
+      if(r.error) toast('ENTRY NOT SAVED ('+op.label+'): '+r.error.message+'. Please log it again.',9000);
       else op.cells.forEach(function(c){ serverStatus[c]=op.status; if(op.status!==3) serverAt[c]=op.at; if(op.status===2) serverInfo[c]={fr:op.fr,pdr:op.pdr,ph:op.photos||[]}; else if(op.status!==3) delete serverInfo[c]; });
       pending.shift(); ls('hcp_q_'+me.id,pending); rebuildStatus(); recolor(); next();
     },function(){ flushing=false; refreshUI(); });
@@ -1142,23 +1144,32 @@ function photoSrc(ref){
 }
 function thumbs(refs,cls){ return (refs&&refs.length)?'<div class="ph '+(cls||'')+'">'+refs.map(function(r){ return '<img data-ph="'+esc(r)+'" alt="Photo" loading="lazy">'; }).join('')+'</div>':''; }
 function hydrate(root){ all('img[data-ph]').forEach(function(im){ if(root&&!root.contains(im)) return; if(im.getAttribute('src')) return; photoSrc(im.getAttribute('data-ph')).then(function(u){ if(u) im.src=u; }); }); }
+var MAX_PHOTOS=60, uploading=0;
+function photoCount(list,boxId,msg){ var n=$(boxId+'N'); if(n) n.textContent=msg||(list.length?list.length+(list.length===1?' photo added':' photos added'):''); }
 function pickPhotos(input,list,boxId){
-  var files=Array.prototype.slice.call(input.files||[]); input.value='';
-  files.reduce(function(p,f){ return p.then(function(){ return shrink(f).then(storeImage).then(function(ref){ list.push(ref); }); }); },Promise.resolve())
-    .then(function(){ $(boxId).innerHTML=thumbs(list); hydrate($(boxId)); },function(e){ toast(e.message||'Photo not added.'); });
+  var files=Array.prototype.slice.call(input.files||[]), room=MAX_PHOTOS-list.length, over=files.length>room; input.value='';
+  if(room<=0){ toast('This already has '+MAX_PHOTOS+' photos, the most one entry can hold.'); return; }
+  files=files.slice(0,room); if(!files.length) return;
+  var done=0, show=function(){ $(boxId).innerHTML=thumbs(list); hydrate($(boxId)); };
+  uploading++; photoCount(list,boxId,'Adding photo 1 of '+files.length);
+  files.reduce(function(p,f){ return p.then(function(){ return shrink(f).then(storeImage).then(function(ref){ list.push(ref); done++; photoCount(list,boxId,done<files.length?'Adding photo '+(done+1)+' of '+files.length:''); }); }); },Promise.resolve())
+    .then(function(){ uploading--; show(); photoCount(list,boxId); if(over) toast('Only the first '+files.length+' were added. One entry holds up to '+MAX_PHOTOS+' photos.'); },
+          function(e){ uploading--; show(); photoCount(list,boxId); toast((e&&e.message?e.message+'. ':'')+(done?done+' of '+files.length+' photos were added.':'Photo not added.')); });
 }
 
 /* ---------- entry review (ratings, photos, note) ---------- */
 function reviewEntry(){
   var ids=Object.keys(state.paint); if(!ids.length) return;
   var clean=state.tool==='clean', a=areaOf(ids);
-  entryPhotos=[]; $('ePhotos').innerHTML=''; $('eFr').value=''; $('ePdr').value='';
+  entryPhotos=[]; $('ePhotos').innerHTML=''; photoCount(entryPhotos,'ePhotos'); $('eFr').value=''; $('ePdr').value='';
   $('eWhat').textContent=describe(ids); $('eSize').textContent=ids.length+(ids.length===1?' item':' items')+(a?' · '+fmt(a)+' m²':'')+(clean?'':' · will be marked not cleaned');
   $('eRatings').hidden=!clean; $('btnEntrySave').textContent=clean?'Save entry':'Save change';
   openDrawer('entry');
 }
 function saveEntry(){
   var ids=Object.keys(state.paint); if(!ids.length||!canEdit()) return;
+  if(uploading>0){ toast('Photos are still being added. Wait a moment, then save.'); return; }
+  if(entryPhotos.length>MAX_PHOTOS) entryPhotos=entryPhotos.slice(0,MAX_PHOTOS);
   var clean=state.tool==='clean', area=areaOf(ids), fr=$('eFr').value, pdr=$('ePdr').value;
   pushOp(ids,clean?2:0,(clean?'':'Marked not cleaned: ')+describe(ids),$('note').value.trim(),clean?{fr:fr===''?null:+fr,pdr:pdr===''?null:+pdr,photos:entryPhotos.slice()}:null);
   toast((clean?'Entry saved: ':'Marked not cleaned: ')+ids.length+(ids.length===1?' item':' items')+(area?', '+fmt(area)+' m²':''));
@@ -1200,11 +1211,12 @@ function renderFindings(){
   hydrate($('findBody'));
 }
 function startFinding(){
-  if(!canEdit()||!state.sel) return; findCell=state.sel; findPhotos=[]; $('fPhotos').innerHTML=''; $('fNote').value=''; $('fKind').value=FKINDS[0];
+  if(!canEdit()||!state.sel) return; findCell=state.sel; findPhotos=[]; $('fPhotos').innerHTML=''; photoCount(findPhotos,'fPhotos'); $('fNote').value=''; $('fKind').value=FKINDS[0];
   $('fWhere').textContent=nameOf(findCell); openDrawer('finding');
 }
 function saveFinding(){
   if(!findCell) return;
+  if(uploading>0){ toast('Photos are still being added. Wait a moment, then save.'); return; }
   sb.from('findings').insert({job_id:JOB_ID,cell_id:findCell,kind:$('fKind').value,note:$('fNote').value.trim(),photos:findPhotos.slice(),shared:false,resolved:false}).then(function(r){
     if(r.error){ toast('Finding not saved: '+(r.error.code?r.error.message:'no connection')); return; }
     toast('Finding saved.'); loadFindings().then(function(){ openDrawer('cell'); });
