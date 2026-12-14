@@ -123,7 +123,7 @@
     },
     channel:function(){ var ch={ on:function(ev,f,cb){ if(subs[f.table]) subs[f.table].push(cb); return ch; }, subscribe:function(cb){ setTimeout(function(){ cb&&cb('SUBSCRIBED'); },80); return ch; } }; return ch; },
     removeChannel:function(){ subs={cell_status:[],jobs:[],updates:[]}; },
-    functions:{ invoke:function(n,o){ var b=(o&&o.body)||{};
+    functions:{ invoke:function(n,o){ n=String(n).split('?')[0]; var b=(o&&o.body)||{};
       if(n==='clear-job'){ var d0=load(), u0=me(); if(!u0||u0.role!=='manager') return err('Managers only.'); if(String(b.confirm).toUpperCase()!==String(b.job_id).toUpperCase()) return err('Type the job number exactly to confirm.');
         d0.status={}; d0.updates=[]; d0.findings=[]; d0.shift_events=[]; d0.daily_updates=[]; d0.day_notes=[]; save(); return ok({ok:true}); }
       if(n==='send-daily-update'){ var d=load(), u=me(), row=d.daily_updates.filter(function(x){ return x.id===b.id; })[0];

@@ -1027,8 +1027,11 @@ function startApp(user){
     ls('hcp_me_'+user.id,p.data); ls('hcp_job_'+JOB_ID,j.data); enter(p.data,j.data);
   },function(){ if(cm&&cj) enter(cm,cj); else { starting=false; $('loginMsg').textContent='Could not load. Check your connection and try again.'; } });
 }
+/* Server functions are pinned to the Sydney region. Left to run nearest the caller, the ones started from Europe could not sign in to the
+   Franmarine mailbox, so password emails requested there were never sent. The query parameter is used because a header would fail the browser's cross-site check. */
+var FN_REGION='ap-southeast-2';
 function fn(body,name){
-  return sb.functions.invoke(name||'users',{body:body}).then(function(r){
+  return sb.functions.invoke((name||'users')+'?forceFunctionRegion='+FN_REGION,{body:body}).then(function(r){
     if(!r.error) return r.data;
     var c=r.error.context;
     if(c&&typeof c.json==='function') return c.json().then(function(j){ return j; },function(){ return {}; }).then(function(j){ throw new Error(j.error||r.error.message); });
